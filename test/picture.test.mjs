@@ -365,3 +365,15 @@ test('a vendor that closes soon after a picture: the session goes on, pictures g
   w.pictureAt = Date.now() - 120000
   try { w.dropped(ws, { code: 1011 }); assert.ok(!w.picturesOff) } finally { clearTimeout(w.reopenTimer) }
 })
+
+test('Gemini warning it will close soon after a picture also turns pictures off for the session', () => {
+  const cfg = loadConfig(null)
+  const v = new GeminiVoice(cfg, cfg.voices.google, { check: () => null, add() {}, flush() {} }, () => 'k', { toPage() {}, audioToPage() {}, call: async () => ({ ok: true, summary: '' }) })
+  v.started = v.opened = Date.now(); v.pictureAt = Date.now() - 5000
+  let ending = 0
+  v.vendorEnding = () => { ending++ }
+  v.onEvent({ goAway: { timeLeft: '10s' } })
+  assert.equal(ending, 1, 'the goAway is handled as before')
+  assert.equal(v.picturesOff, true)
+  assert.equal(v.holdPicture('x', { mime: 'image/jpeg', data: 'AA', question: '' }), false)
+})

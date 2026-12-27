@@ -392,12 +392,7 @@ class VoiceSession {
     // (the connection that made a call still running is gone: its result is told to the next one, not sent to none)
     // (and a goAway's check, about that connection, stops: what follows is decided here)
     if (wasLive) { this.retire(); this.ws = null; this.gen++; clearInterval(this.goAwayTimer); this.goAwayTimer = undefined }
-    // (a close soon after a picture: no more pictures into this session; see PICTURE_SUSPECT_MS)
-    if (wasLive && !this.closed && !this.picturesOff && this.pictureAt && Date.now() - this.pictureAt < PICTURE_SUSPECT_MS) {
-      this.picturesOff = true; this.picturesOffUntold = true
-      log(`voice session: the vendor closed ${Math.round((Date.now() - this.pictureAt) / 1000)} s after a picture; pictures go to the vision tier from now on`)
-      this.io.log?.write({ kind: 'pictures_off', after_s: Math.round((Date.now() - this.pictureAt) / 1000) })
-    }
+    if (wasLive && !this.closed) this.pictureSuspect('closed')
     if (this.closed) { if (!this.ws && !this.next) this.finish(this.reason || 'closed'); return }
     // a fresh connection failed while the one in use goes on (Gemini's goAway): warned; the old one's own close decides
     if (this.ws) return this.vendorWarning(this.vendorCloseAt - Date.now())
@@ -545,6 +540,13 @@ class VoiceSession {
     if (this.cannotReopen({ retries: false })) return
     log(`voice session: a fresh vendor connection after ${this.picturesHeld} pictures`)
     this.reconnect({ free: true })
+  }
+  // the vendor closed, or said it will close, soon after a picture: no more pictures into this session (PICTURE_SUSPECT_MS)
+  pictureSuspect(what: string) {
+    if (this.picturesOff || !this.pictureAt || Date.now() - this.pictureAt >= PICTURE_SUSPECT_MS) return
+    this.picturesOff = true; this.picturesOffUntold = true
+    log(`voice session: the vendor ${what} ${Math.round((Date.now() - this.pictureAt) / 1000)} s after a picture; pictures go to the vision tier from now on`)
+    this.io.log?.write({ kind: 'pictures_off', what, after_s: Math.round((Date.now() - this.pictureAt) / 1000) })
   }
   resetPictures() { clearInterval(this.pictureTimer); this.pictureTimer = undefined; this.pictureDoneAt = null; this.picturesHeld = 0 }
   // What it has spent so far goes into the day's total now (the daily stop counts it from here on), then the limit
@@ -734,6 +736,7 @@ export class GeminiVoice extends VoiceSession {
     // warned as before the time limit, with its time left (10 s when the vendor gives none)
     if (ev.goAway) {
       log(`voice goAway ${ev.goAway.timeLeft || ''}`)
+      this.pictureSuspect('warned it will close')
       const left = /^(\d+(?:\.\d+)?)s$/.exec(String(ev.goAway.timeLeft || ''))
       return this.vendorEnding(left ? +left[1] * 1000 : null)
     }
