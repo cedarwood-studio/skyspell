@@ -57,6 +57,17 @@ Either way it prints the address (the next free port if 8793 is taken) and opens
 
 Windows isn't supported natively. On Windows, use WSL and run it there.
 
+## Install as an app
+
+Skyspell can be installed so it opens in its own window, or from a home-screen icon on a phone. It still runs on your computer: the installed copy is the same page, and it opens only while Skyspell is running (otherwise it says so and shows the command to start it).
+
+- **Firefox on Android:** open your Skyspell address, open the menu, and choose Install (older versions: Add to Home screen). Open Skyspell on the phone through HTTPS, as described in [docs/phone.md](docs/phone.md); the microphone needs it.
+- **Chrome or another Chromium browser, desktop or Android:** use the install icon in the address bar, or the menu's Install or Add to Home screen.
+- **Safari on iPhone or iPad:** Share, then Add to Home Screen. On a Mac, File, then Add to Dock.
+- **Firefox on a computer** doesn't install web apps, so keep using it in a tab.
+
+If Skyspell is behind a sub-path (for example `https://example.org/skyspell/`), install from that address with the trailing slash. When you start Skyspell again on your own computer, open the new link it prints; an installed window opened with an old session shows the start-link page.
+
 ## What it costs
 
 Skyspell itself is free. The model vendors bill you for what you use, on your own key.

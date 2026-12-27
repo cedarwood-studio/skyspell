@@ -81,7 +81,7 @@ export { Spend } from './spend.ts'
 export { main } from './main.ts'
 
 // ---------- HTTP ----------
-const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.json': 'application/json' }
+const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.png': 'image/png', '.json': 'application/json', '.webmanifest': 'application/manifest+json' }
 export { gate, describeStart, noSessionPage, pageCsp, FRAME_CSP } from './gate.ts'
 
 const stampNow = () => new Date().toISOString().replace(/[:.]/g, '-')
@@ -191,7 +191,7 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
         return res.end(gz ? doc.gz : doc.body)
       }
       const name = url.pathname === '/' ? 'index.html' : url.pathname.slice(1)
-      if (!/^[a-z0-9-]+(\/[a-z0-9.-]+)?\.(html|js|css|svg|ico|png|json)$/.test(name) || name.includes('..')) return json(404, { error: 'not found' })
+      if (!/^[a-z0-9-]+(\/[a-z0-9.-]+)?\.(html|js|css|svg|ico|png|json|webmanifest)$/.test(name) || name.includes('..')) return json(404, { error: 'not found' })
       const file = path.join(PUBLIC, name)
       if (!file.startsWith(PUBLIC + path.sep) || !fs.existsSync(file)) return json(404, { error: 'not found' })
       res.writeHead(200, headers(g.host, TYPES[path.extname(file)]))

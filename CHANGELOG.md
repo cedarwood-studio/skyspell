@@ -2,6 +2,10 @@
 
 This project follows [Semantic Versioning](https://semver.org/). Before 1.0, anything may change between minor versions.
 
+## Unreleased
+
+- Skyspell can be installed as an app: a web app manifest, install icons and a small worker that shows a "not running" note, with the command to start it, when an installed copy is opened while the server is off. The worker caches nothing and leaves every other request alone, so a new version of the server shows on the next load.
+
 ## 0.1.0 (2026-12-27)
 
 The first public release.

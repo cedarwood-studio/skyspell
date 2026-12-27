@@ -12,6 +12,7 @@ A map for anyone changing the code, person or coding agent: the commands, where 
 - `node scripts/pack-check.mjs` packs the npm package, installs it into a scratch folder and starts it: run it after changing `package.json`, `bin/` or the build.
 - `node scripts/public-tree-check.mjs` checks the tree for things that must never be published (CI runs it).
 - `node scripts/gen-clean-src.mjs` after any change to `worker/clean.mjs`.
+- `node scripts/gen-icons.mjs` (needs `PLAYWRIGHT_CORE`) after any change to `public/favicon.svg`: it redraws the install icons.
 - `scripts/install-hooks.sh` turns on the git hooks: `npm test` before a commit, the smoke test before a push.
 
 ## How the code runs
@@ -37,7 +38,7 @@ A map for anyone changing the code, person or coding agent: the commands, where 
 - `src/store/`: files in the state folder. `saved.ts` (earlier apps), `transcript.ts` (session logs), `timeline.ts` (how an app was made, for its replay), `state-lock.ts` (the pid file that tells a second Skyspell on the same folder).
 - `src/share/`: publishing an app by link. `share.ts` (talks to the Worker), `bundle.ts`, `bundle-child.ts`, `bundle-scan.ts` (packing libraries inside the bundling sandbox).
 - `src/targets/`: the five kinds of app (`react`, `alpine`, `hotwire`, `preact`, `plain`) and their shared parts (`html-doc`, `op-parsers`, `network`, `standalone`); `index.ts` is the `TARGETS` table. `src/clock.ts` is a small shared helper, `src/locale.ts` the user's conventions (date, time, clock and units from the browser's time zone and languages, and the line a model is told), and `src/address.ts` the one address guard every fetch for a model or a page uses (the share bundler, `read_page`, the picture fetch). `src/protocol.ts` holds the WebSocket messages as types (`PageMessage`, `ServerMessage`), the same list as `docs/protocol.md`.
-- `public/`: the page (`app.js` and the modules it imports) and the sandboxed app frame (`frame-base.js`, `targets/*-frame.js`). `public/vendor/` is built by `npm run vendor`.
+- `public/`: the page (`app.js` and the modules it imports; `manifest.webmanifest`, the `icon-*.png` files and `sw.js` with its `pwa.js` make it installable as an app, icons drawn by `scripts/gen-icons.mjs`) and the sandboxed app frame (`frame-base.js`, `targets/*-frame.js`). `public/vendor/` is built by `npm run vendor`.
 - `worker/`: the Cloudflare Worker for shared pages (`worker.mjs`, `replay-page.mjs`, `clean.mjs`, `clean-src.mjs`, `wrangler.jsonc`).
 - `scenarios/`: scripted scenarios and fixtures for the scenario driver and the tests. `test/`: one process per file, real server and sockets against fakes (`fake-host.mjs`, `fake-page.mjs`, `fake-share.mjs`, `tools/fake-claude.mjs`). `tools/`: research and test tools, never imported by `src/` and not shipped.
 

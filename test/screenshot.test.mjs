@@ -259,7 +259,7 @@ test('screenshot folders are kept with the session files: the newest keep_sessio
 })
 
 test('the page keeps its content security policy; the vision tier is the repair tier unless set', () => {
-  assert.equal(pageCsp('h.example'), "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://h.example ws://h.example; media-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
+  assert.equal(pageCsp('h.example'), "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://h.example ws://h.example; media-src 'self'; frame-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'")
   const a = loadConfig(null)
   assert.deepEqual(a.code_tiers.vision, a.code_tiers.repair)
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'skyspell-cfg-'))

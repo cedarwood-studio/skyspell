@@ -83,7 +83,7 @@ export function noSessionPage(hadToken: boolean, cmd = startCommand()) {
 
 // The tool page: scripts only from this server, frames only from this server (the app frame), no third party.
 export function pageCsp(host: string) {
-  return `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://${host} ws://${host}; media-src 'self'; frame-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`
+  return `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' wss://${host} ws://${host}; media-src 'self'; frame-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`
 }
 // The app frame: inline script and style (the generated app and the vendored libraries, all inlined), eval for
 // running each new version, and the internet over https: scripts, styles, images, fonts, media and data from any
