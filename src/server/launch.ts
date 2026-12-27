@@ -31,6 +31,8 @@ const HELP = `Skyspell: talk to a small web app and watch it change. Start it wi
   --help, -h          this text
 
 Keys come from the environment (GEMINI_API_KEY, GOOGLE_API_KEY, OPENROUTER_API_KEY, OPENAI_API_KEY) or the config file.
+The thinking tool and the background team run built in on one of those keys, with web search through its provider;
+--preflight says which model and search each uses. SKYSPELL_THINK__ENABLED=false and SKYSPELL_TEAM__ENABLED=false turn them off.
 Every setting and its environment name: docs/run-it.md. SKYSPELL_CONFIG_DIR and SKYSPELL_STATE_DIR move the folders.
 `
 

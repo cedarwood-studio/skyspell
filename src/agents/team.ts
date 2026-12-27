@@ -34,7 +34,9 @@ const log = (m: string) => console.log(`${new Date().toISOString().replace(/\.\d
 
 // the background team's settings: config `team` laid over TEAM_DEFAULTS (the thinking tool uses the login, program and room ones)
 export type TeamSettings = Required<TeamConfig>
-export const TEAM_DEFAULTS: TeamSettings = { enabled: false, time_limit_min: 10, memory_max: '2G', cpu_quota: '200%', max_load: 6, min_available_mb: 2048,
+// (on by default: it runs when its backend can, built in on a model key, or Claude Code when team.backend says so; the
+// preflight, server/preflight.ts, turns it off when neither can, and says why)
+export const TEAM_DEFAULTS: TeamSettings = { enabled: true, backend: 'builtin', provider: null, agent_model: null, max_steps: 40, max_usd: 0.6, time_limit_min: 10, memory_max: '2G', cpu_quota: '200%', max_load: 6, min_available_mb: 2048,
   wait_for_room_min: 5, claude: 'claude', bwrap: '/usr/bin/bwrap', model: null, token_cmd: null, credentials: '~/.claude/.credentials.json' }
 
 // the unit this service runs in, so a job's unit can be stopped with it (PartOf=)

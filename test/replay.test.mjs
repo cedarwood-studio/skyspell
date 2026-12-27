@@ -336,7 +336,7 @@ test('a background job\'s version carries the words that handed it off, as its c
     return { calls: [{ name: 'build', args: { instruction: /tetris/i.test(String(m.content)) ? 'Turn this into a playable Tetris' : 'Make a panel with a heading' } }] }
   }
   const host = await fakeHost(rec => (rec.model === 'fake-conductor' ? conductor(rec) : /^You are the router/.test(rec.system) ? { text: /tetris/i.test(String(rec.user)) ? 'HAND_OFF: Tetris\nBRIEF: Turn the panel into a playable Tetris.' : 'DIRECT' } : builder(rec)))
-  const S = await start(host, { router: true, conductor: { provider: 'fake', base_url: host.url, api_key_env: 'SKYSPELL_SHOT_KEY', model: 'fake-conductor', usd_per_mtok_in: 0, usd_per_mtok_out: 0 }, team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { router: true, conductor: { provider: 'fake', base_url: host.url, api_key_env: 'SKYSPELL_SHOT_KEY', model: 'fake-conductor', usd_per_mtok_in: 0, usd_per_mtok_out: 0 }, team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const P = await page(S)
   try {
     let n = P.got.filter(m => m.type === 'result').length

@@ -11,6 +11,8 @@ import type { Outline, Verdict } from './check.ts'
 import type { Activity } from './activity.ts'
 import { isMerged } from '../live/waiting.ts'
 import { PRESENT_RULE, PRESENT_RETRY, PRESENT_LAST, factsBlock, fenceRequests, answerVerdict, shownNote, FAILED_NOTE } from './present.ts'
+import { researchedRule, researchedBlock } from './researched.ts'
+import type { Researched } from './researched.ts'
 import { streamChat, costOf, priceOf, pictureRefused, hooks as modelHooks } from './models.ts'
 import { lineOf } from '../../public/code-edits.js'
 import { normalize } from '../live/hub.ts'
@@ -71,7 +73,8 @@ type Lookup = NonNullable<ReturnType<typeof parseLookups>>[number]
 type Escalation = { tier?: string, reason?: string, retry?: Retry | null, plan?: string | null }
 // (after: the retry of an answer whose data did not load, 'source' for another source, 'last' for no fetch at all: present.ts)
 // (failed: the requests that failed on the try before, one per line, shown to the retry fenced as data)
-type Present = { facts?: string, followUp?: boolean, after?: 'source' | 'last', failed?: string }
+// (researched: data looked up on the web first, written into the app with its date and sources: pipeline/researched.ts)
+type Present = { facts?: string, followUp?: boolean, after?: 'source' | 'last', failed?: string, researched?: Researched }
 type Purpose = 'edit' | 'full' | 'repair' | 'check'
 type Tiered = { tier: string, reason: string }
 // what an edit measured, recorded with it
@@ -154,7 +157,9 @@ export function buildCodePrompt({ instruction, source, file = 'App.jsx', pointed
   // second repeat the thinking tool's advice (pipeline/escalate.ts); with every part of the request, the repair included
   // an answer shown next to a spoken one (pipeline/present.ts)
   // (with today's date: "next year's" and "this week's" were asked of services with the model's own idea of the year)
-  if (present && ['edit', 'full', 'check', 'repair'].includes(purpose)) L.push('', PRESENT_RULE, `Today's date is ${new Date().toISOString().slice(0, 10)}; in the page, work dates out from new Date().`, ...(present.facts ? ['', factsBlock(present.facts)] : []))
+  // (one whose data was researched on the web first has it written in, with its date and sources: pipeline/researched.ts)
+  if (present?.researched && ['edit', 'full', 'check', 'repair'].includes(purpose)) L.push('', researchedRule(present.researched), '', researchedBlock(present.researched))
+  else if (present && ['edit', 'full', 'check', 'repair'].includes(purpose)) L.push('', PRESENT_RULE, `Today's date is ${new Date().toISOString().slice(0, 10)}; in the page, work dates out from new Date().`, ...(present.facts ? ['', factsBlock(present.facts)] : []))
   // (the retry of an answer whose data did not load: retry, below, says what failed)
   const presentAfter = present?.after === 'last' ? PRESENT_LAST : present?.after === 'source' ? PRESENT_RETRY : ''
   if (retry) L.push('', retryBlock(retry))

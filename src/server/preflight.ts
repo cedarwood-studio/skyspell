@@ -6,7 +6,8 @@ import path from 'node:path'
 import { spawnSync } from 'node:child_process'
 import { NAME } from '../config/name.ts'
 import { TEAM_DEFAULTS, hasLogin } from '../agents/team.ts'
-import { THINK_DEFAULTS } from '../agents/think.ts'
+import { findKey } from '../config/settings.ts'
+import { planHelpers, planLine } from './helpers.ts'
 import type { TeamSettings } from '../agents/team.ts'
 import type { Config, LoadedConfig, ModelSettings, VoiceSettings } from '../config/types.ts'
 
@@ -35,6 +36,8 @@ export function realEnv() {
     exists: (f: string) => fs.existsSync(f),
     userSystemd: () => { const r = spawnSync('systemctl', ['--user', 'show-environment'], { stdio: 'ignore', timeout: 5000 }); return r.status === 0 },
     login: (T: TeamSettings) => hasLogin(T),
+    // whether a model key is set, by the name a config gives it (never its value)
+    hasKey: (name: string) => !!findKey(name).value,
   }
 }
 
@@ -50,24 +53,22 @@ function containedGap(T: TeamSettings, env: PreflightEnv) {
 }
 
 // report({ fatal, lines, features: { team, think } }) for a loaded config. A feature is { on, why } where `why` says
-// why it is off. Nothing here changes the config; applyPreflight does.
-export function preflight(cfg: Pick<Config, 'team' | 'think'>, env: PreflightEnv = realEnv()): PreflightReport {
+// why it is off. Built in (the default), a helper needs a Google, OpenAI or OpenRouter key; on Claude Code (backend
+// "claude"), what containedGap checks. Nothing here changes the config; applyPreflight does.
+export function preflight(cfg: Pick<Config, 'team' | 'think' | 'search' | 'build' | 'off'>, env: PreflightEnv = realEnv()): PreflightReport {
   const lines: string[] = []
   const major = Number(String(env.node).split('.')[0])
   if (!(major >= NODE_MIN)) return { fatal: `${NAME} needs Node.js ${NODE_MIN} or later; this is ${env.node}.`, lines, features: {} }
   const T = { ...TEAM_DEFAULTS, ...(cfg.team || {}) }
-  const K = { ...THINK_DEFAULTS, ...(cfg.think || {}) }
-  const gap = T.enabled || K.enabled ? containedGap(T, env) : null
-  const feature = (key: string, wants: boolean): Feature => {
-    if (!wants) return { on: false, why: `not turned on in the config (set ${key}.enabled to true to opt in)` }
-    if (gap) return { on: false, why: gap }
-    return { on: true }
-  }
-  const features: Record<string, Feature> = { team: feature('team', T.enabled), think: feature('think', K.enabled) }
-  for (const [name, label] of [['team', 'background team'], ['think', 'thinking tool']]) {
-    const f = features[name]
-    lines.push(f.on ? `${label}: on. It runs a contained Claude Code session with open internet access on your Claude Code login (see the README, "Where your data goes").`
-      : `${label}: off, ${f.why}.`)
+  const plan = planHelpers(cfg, env.hasKey || (() => false))
+  const claude = (plan.team.on && plan.team.backend === 'claude') || (plan.think.on && plan.think.backend === 'claude')
+  const gap = claude ? containedGap(T, env) : null
+  for (const name of ['team', 'think'] as const) { const h = plan[name]; if (h.on && h.backend === 'claude' && gap) plan[name] = { on: false, backend: 'claude', why: gap } }
+  const features: Record<string, Feature> = {}
+  for (const [name, label] of [['team', 'background team'], ['think', 'thinking tool']] as const) {
+    const h = plan[name]
+    features[name] = h.on ? { on: true } : { on: false, why: h.why }
+    lines.push(planLine(label, h, plan.search))
   }
   return { fatal: null, lines, features }
 }
@@ -77,7 +78,9 @@ export function applyPreflight(cfg: Pick<Config, 'off' | 'team' | 'think'>, repo
   cfg.off = {}
   for (const name of ['team', 'think'] satisfies ('team' | 'think')[]) {
     const f = report.features[name]
-    if (f && !f.on) { cfg[name] = { ...(cfg[name] || {}), enabled: false }; cfg.off[name] = f.why }
+    // (set either way: a helper is offered only where it was planned on, live/hub.ts toolsFor)
+    if (f) cfg[name] = { ...(cfg[name] || {}), enabled: f.on }
+    if (f && !f.on) cfg.off[name] = f.why
   }
   return cfg
 }

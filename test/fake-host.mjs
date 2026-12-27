@@ -12,7 +12,7 @@ export async function fakeHost(answer) {
     req.on('data', d => { body += d })
     req.on('end', async () => {
       const b = JSON.parse(body)
-      const rec = { model: b.model, system: b.messages[0].content, user: b.messages[1]?.content, messages: b.messages, tools: b.tools || null, body: b }
+      const rec = { model: b.model, system: b.messages[0].content, user: b.messages[1]?.content, messages: b.messages, tools: b.tools || null, body: b, headers: req.headers }
       seen.push(rec)
       const r = answer(rec)
       if (r.delay_ms) await new Promise(ok => setTimeout(ok, r.delay_ms))

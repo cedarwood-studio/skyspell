@@ -21,7 +21,7 @@
     "llm"
   ],
   "engines": {
-    "node": ">=22.18.0"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "start": "node bin/skyspell-app.mjs",
@@ -38,6 +38,8 @@
     "postpack": "node scripts/build.mjs --clean"
   },
   "dependencies": {
+    "@earendil-works/pi-agent-core": "1.10.0",
+    "@earendil-works/pi-ai": "1.10.0",
     "esbuild": "0.28.2",
     "linkedom": "0.18.15",
     "ws": "8.23.3"

@@ -5,8 +5,8 @@
 // node_modules).
 import fs from 'node:fs'
 const [major, minor] = process.versions.node.split('.').map(Number)
-if (major < 22 || (major === 22 && minor < 18)) {
-  console.error(`Skyspell needs Node.js 22.18 or later; this is ${process.versions.node}. Get the current version from https://nodejs.org and run the command again.`)
+if (major < 22 || (major === 22 && minor < 19)) {
+  console.error(`Skyspell needs Node.js 22.19 or later; this is ${process.versions.node}. Get the current version from https://nodejs.org and run the command again.`)
   process.exit(1)
 }
 const src = new URL('../src/server/server.ts', import.meta.url)

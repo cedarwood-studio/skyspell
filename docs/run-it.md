@@ -2,7 +2,7 @@
 
 ## The command
 
-You need Node.js 22.18 or later on Linux or macOS. On Windows, use WSL. Get a free key from Google at <https://aistudio.google.com/apikey> (on a key without billing, Google may use what you send, your microphone audio included, to improve its products; the README says more), then, in a clone:
+You need Node.js 22.19 or later on Linux or macOS. On Windows, use WSL. Get a free key from Google at <https://aistudio.google.com/apikey> (on a key without billing, Google may use what you send, your microphone audio included, to improve its products; the README says more), then, in a clone:
 
 ```sh
 npm ci --omit=dev
@@ -177,8 +177,9 @@ One config file, `config.json` in the per-user config folder (Linux `~/.config/s
 | `demo` | `SKYSPELL_DEMO__...` | `grace_s` 8 |
 | `conductor` | `SKYSPELL_CONDUCTOR` | on, on the build preset's fast model |
 | `share` | `SKYSPELL_SHARE__...` | off until an endpoint and a secret are set; with those, a report link is required, or it does not start |
-| `team` | `SKYSPELL_TEAM__ENABLED`, ... | off (for now it needs an outside program, Claude Code, logged in, plus Linux, `systemd-run` with a user session and bubblewrap; a built-in version is being worked on) |
-| `think` | `SKYSPELL_THINK__ENABLED`, ... | off (needs the same as `team`) |
+| `team` | `SKYSPELL_TEAM__ENABLED`, `SKYSPELL_TEAM__BACKEND`, ... | on with a Google, OpenAI or OpenRouter key, built in (`backend` `builtin`); `backend` `claude` runs it on Claude Code instead (needs Linux, `systemd-run` with a user session, bubblewrap and Claude Code); `enabled` `false` turns it off. Built in: `provider`, `agent_model`, `max_steps` (40), `max_usd` per job (0.6), `time_limit_min` (5 built in, 10 on Claude Code) |
+| `think` | `SKYSPELL_THINK__ENABLED`, `SKYSPELL_THINK__BACKEND`, ... | on with a Google, OpenAI or OpenRouter key, built in; `backend` `claude` as for `team`; `enabled` `false` turns it off. Built in: `provider`, `agent_model`, `max_steps` (12), `max_usd` per question (0.15), `timeout_s` (120), `max_calls` per session (12) |
+| `search` | `SKYSPELL_SEARCH__PROVIDER`, `SKYSPELL_SEARCH__USD_PER_SEARCH` | the built-in helpers' web search: the first of `google`, `openai`, `openrouter` with a key; `off` turns it off. Each search is counted at its tokens plus `usd_per_search` (0.035, an assumed figure meant to err high) |
 | `require_identity` | `SKYSPELL_REQUIRE_IDENTITY` | `false` |
 | `identity_header` | `SKYSPELL_IDENTITY_HEADER` | `Tailscale-User-Login` |
 | `allowed_logins` | `SKYSPELL_ALLOWED_LOGINS` | none (any login the proxy names) |
@@ -187,7 +188,7 @@ One config file, `config.json` in the per-user config folder (Linux `~/.config/s
 
 ## Without bubblewrap
 
-Sharing an app that loads libraries from the internet bundles those libraries inside a sandbox that needs Linux and bubblewrap. On a machine without it (a Mac, or a Linux box where it is not installed), everything else works, and pressing Share on such an app says why it cannot and that you can still download the app as a file. The background team and the thinking tool need it too and stay off.
+Sharing an app that loads libraries from the internet bundles those libraries inside a sandbox that needs Linux and bubblewrap. On a machine without it (a Mac, or a Linux box where it is not installed), everything else works, and pressing Share on such an app says why it cannot and that you can still download the app as a file. The background team and the thinking tool need it only when set to run on Claude Code (`backend` `claude`); built in, the default, they need nothing beyond a Google, OpenAI or OpenRouter key, and the start-up lines (and `npm run preflight`) say which model and which search each uses, or why it is off.
 
 ## Where things go
 

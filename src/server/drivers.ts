@@ -13,7 +13,7 @@ import { TARGETS } from '../targets/index.ts'
 import type { Call, Hub } from '../live/hub.ts'
 import type { Stubs, TargetSession } from '../pipeline/edit-session.ts'
 import type { Team } from '../agents/team.ts'
-import type { Thinker } from '../agents/think.ts'
+import type { ThinkPort } from '../agents/think.ts'
 import type { LoadedConfig } from '../config/types.ts'
 import type { ServerMessage } from '../protocol.ts'
 import type { Spend } from './spend.ts'
@@ -33,7 +33,7 @@ type Untold = { text: string, at: number }
 // session log of a voice or replay session (slog, in startDriver) and the io object the drivers get.
 export function createDrivers({ C, cfg, spend, readKey, sessionsDir, scenariosDir, scenarioNames, nameApps, hub, team, thinker, stubs, landing, toPage, log, call, setTarget, endText, resumeFor, lead, replyWords, talkLine, remember }: {
   C: Conn, cfg: LoadedConfig, spend: Spend, readKey: typeof ReadKey, sessionsDir: string, scenariosDir: string, scenarioNames: () => string[], nameApps: () => void,
-  hub: Hub, team: Team, thinker: Thinker, stubs: Stubs, landing: Map<string, unknown>, toPage: (m: ServerMessage) => void, log: (text: string) => void,
+  hub: Hub, team: Team, thinker: ThinkPort, stubs: Stubs, landing: Map<string, unknown>, toPage: (m: ServerMessage) => void, log: (text: string) => void,
   call: (c: Call) => Promise<{ ok: boolean, summary: string }>, setTarget: (target: string | null, source: string | null) => void, endText: (reason: string) => void, resumeFor: () => string,
   lead: (text: string, typed?: boolean) => void, replyWords: (text: string) => void, talkLine: (who: string, text: string) => void, remember: (now?: boolean) => void,
 }) {

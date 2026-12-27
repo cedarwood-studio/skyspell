@@ -1,5 +1,7 @@
 # The background team: real runs and the containment checks
 
+These runs and checks are of the Claude Code backend (`team.backend` `"claude"`). The team now runs built in by default, in this process on the user's own model key, with no shell and file tools only inside its own job folder: `docs/agents-builtin.md` has its design, tools and limits, and `test/builtin-team.test.mjs` its checks (the path checks, the edit format, the static check, Cancel, the time limit, the daily stop, the web tools only for a job that has seen no screenshot or file, and a hand off through the real server). It has not yet been run against a real model.
+
 Measured on December 17, 2026 on a Linux machine, through the real page and socket, with the real router (DeepSeek V4.1 Flash 1214) and a real Claude Code session (2.1.311, its default model, Claude Sonnet 5.5).
 
 ## Three real jobs

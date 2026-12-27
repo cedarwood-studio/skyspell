@@ -6,6 +6,11 @@
  // "build": { "provider": "custom", "base_url": "http://localhost:11434/v1", "model": "qwen3:8b" },
  "listen": { "host": "127.0.0.1", "port": 8793 },
  "daily_usd": 1.5,
- "team": { "enabled": false },
- "think": { "enabled": false }
+ // The thinking tool and the background team run built in on your key (docs/agents-builtin.md). To turn one off:
+ // "think": { "enabled": false },
+ // "team": { "enabled": false },
+ // Their model, or Claude Code instead (Linux only): "think": { "agent_model": "gemini-4-hydrogen" }, "team": { "backend": "claude" }
+ // Their web search: "search": { "provider": "google" }, or "off"
+ "think": { "max_usd": 0.15 },
+ "team": { "max_usd": 0.6 }
 }

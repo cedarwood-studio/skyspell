@@ -26,7 +26,7 @@ export default function App() {
 test('a specification the background team writes is kept with the app: the builder gets it with the next request, and so does the next job', { skip: !TEAM && 'no user systemd or bubblewrap' }, async () => {
   const router = words => (/specification/.test(words) ? 'HAND_OFF: Panel style\nBRIEF: Write a specification for the panel style; do not change the app.' : /tetris/i.test(words) ? 'HAND_OFF: Tetris\nBRIEF: Turn the panel into a playable Tetris, in the style the notes give.' : 'DIRECT')
   const host = await fakeHost(rec => (/^You are the router/.test(rec.system) ? { text: router(String(rec.user)) } : rec.model === 'fake-instant' ? { text: 'YES' } : { text: `<<<<<<< FILE\n${APP}>>>>>>> FILE\n` }))
-  const S = await start(host, { router: true, team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { router: true, team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const P = await page(S)
   const said = re => P.wait(m => m.type === 'team.said' && re.test(m.text), 30000)
   const build = instruction => P.ws.send(JSON.stringify({ type: 'call', name: 'build', args: { instruction } }))

@@ -49,13 +49,14 @@ const REPEAT = { type: 'boolean', description: 'true when the user is asking aga
 const WRONG = { type: 'string', description: 'whenever repeat is true, fill this: what the user said or showed was wrong with the last result, briefly, in their words ("the pieces still do not move", "it is still the old colour"); if they said nothing specific, what they asked for that is still not there. Empty when repeat is false.' }
 const PRESENT = { type: 'boolean', description: 'true when this build shows the ANSWER to a question about public data, next to your spoken answer (a forecast, a schedule, a table of rates, a comparison, a list, places): in the same turn, instruction says what to show and which public service without a key to read it from when you know one. Only when the screen is blank or already shows an answer you presented; never over an app of the user\'s own. false or absent otherwise.' }
 const FOLLOW = { type: 'boolean', description: 'with present: true when this only changes the answer already on screen (another day, another city: "and tomorrow?", "what about Austin?"), so the same app is updated; absent or false for another question, which replaces it.' }
+const RESEARCH = { type: 'boolean', description: 'with present: true when no public service without a key serves this data (news, recent results, prices on a site): the editor looks it up on the web first and shows it with its date and sources. Absent or false when a service can.' }
 const FACTS = { type: 'string', description: 'with present: the facts you already have for it (a lookup that came back), as plain text, so what is shown agrees with what you say. Optional; at most 1,500 characters.' }
 const EDIT_PARAMS = { type: 'object', properties: { instruction: INSTRUCTION, repeat: REPEAT, what_was_wrong: WRONG }, required: ['instruction', 'repeat'] }
 export const TOOLS = [
   { name: 'quick_edit', description: 'Change how something already on screen looks or what it says: colour, size, spacing, font, alignment, wording, hiding or showing it. Fast. For anything new, any behaviour, data or structure, use build.',
     parameters: EDIT_PARAMS },
   { name: 'build', description: 'Build or change structure and behaviour: a new app or a new part, what happens on a click or a key, data, logic, layout that adds, removes or moves parts. Use it when unsure between quick_edit and build. Also how an answer worth looking at is shown on screen (present).',
-    parameters: { ...EDIT_PARAMS, properties: { ...EDIT_PARAMS.properties, present: PRESENT, facts: FACTS, follow_up: FOLLOW } } },
+    parameters: { ...EDIT_PARAMS, properties: { ...EDIT_PARAMS.properties, present: PRESENT, facts: FACTS, follow_up: FOLLOW, research: RESEARCH } } },
   { name: 'undo', description: 'Take back the most recent change. One call per request: each call goes one step back.', parameters: { type: 'object', properties: {} } },
   { name: 'redo', description: 'Bring back the change the last undo took away (after undoing too far).', parameters: { type: 'object', properties: {} } },
   { name: 'new', description: 'Clear the app to a blank start. Only when the user asks for a blank slate, to start over from nothing, or to clear everything. Undo brings the app back.', parameters: { type: 'object', properties: {} } },
@@ -75,8 +76,8 @@ export const TOOLS = [
       context: { type: 'string', description: 'what is needed to answer it well: what the user is after, what is already decided, constraints. Nothing private that the question does not need.' },
       about_the_app: { type: 'boolean', description: 'true when the question is about the app on screen: an outline of it goes along' } }, required: ['question'] } },
 ]
-// The tools a live model is offered: the thinking tool only where it can run (think.enabled, which the preflight turns off
-// when this machine lacks what it needs). Offered while off, it was called after an answer failed and refused at once, and
+// The tools a live model is offered: the thinking tool only where it can run (think.enabled, which the preflight and the
+// server set from the helper plan, server/helpers.ts: true only when a backend can run it). Offered while off, it was called after an answer failed and refused at once, and
 // the user got neither the answer on screen nor a researched one.
 export function toolsFor(cfg: { think?: { enabled?: boolean } | null } | null | undefined) { return cfg?.think?.enabled ? TOOLS : TOOLS.filter(t => t.name !== 'think') }
 // what a call to it says where it is not offered (a model that calls it anyway, from the instructions)
@@ -122,6 +123,8 @@ export function tidyArgs(name: string, args: CallArgs): CallArgs {
   else a.facts = a.facts.slice(0, 1500)
   if (typeof a.follow_up === 'string' && /^(true|false)$/i.test(a.follow_up.trim())) a.follow_up = a.follow_up.trim().toLowerCase() === 'true'
   if (a.present !== true || typeof a.follow_up !== 'boolean') delete a.follow_up
+  if (typeof a.research === 'string' && /^(true|false)$/i.test(a.research.trim())) a.research = a.research.trim().toLowerCase() === 'true'
+  if (a.present !== true || typeof a.research !== 'boolean') delete a.research
   if (typeof a.what_was_wrong === 'string' && a.what_was_wrong.length > 600) a.what_was_wrong = a.what_was_wrong.slice(0, 600)
   return a
 }

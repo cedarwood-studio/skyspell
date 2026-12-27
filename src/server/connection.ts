@@ -10,7 +10,7 @@ import type { TargetSession } from '../pipeline/edit-session.ts'
 import type { Activity } from '../pipeline/activity.ts'
 import type { Ladder } from '../pipeline/escalate.ts'
 import type { Team } from '../agents/team.ts'
-import type { Thinker } from '../agents/think.ts'
+import type { ThinkPort } from '../agents/think.ts'
 import type { SessionLog } from '../store/transcript.ts'
 import type { Timeline } from '../store/timeline.ts'
 import type { StoredFile, TextFile } from '../pipeline/files.ts'
@@ -40,7 +40,7 @@ export type Conn = {
   driver: LiveDriver | null, slog: SessionLog | null, conductor?: TextConductor, voiceGen: number, muted?: boolean, heard?: string,
   endedAway?: { cid: string | undefined, reason: string | undefined } | null, untold: { text: string, at: number }[],
   // work
-  hub: Hub, activity: Activity, team: Team, thinker: Thinker, landed: { id: string, instruction: string, at: number }[], landingNow: number,
+  hub: Hub, activity: Activity, team: Team, thinker: ThinkPort, landed: { id: string, instruction: string, at: number }[], landingNow: number,
   pendingThink?: { id: string, instruction: string, at: number, cancel: (reason: string) => void } | null, ladderThinking?: boolean,
   roundSnap?: { id: number | undefined, snap: ReturnType<Ladder['snapshot']> | undefined }, presentN?: number, stoppedAt?: number,
   // attachments (set by attachments.ts: attach, attachFile, dropImage)

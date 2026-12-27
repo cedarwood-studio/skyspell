@@ -176,7 +176,7 @@ test('voice off: the conductor chooses the tool and writes the instruction, answ
     // a request: the conductor's tool choice and instruction, not the word rule's
     assert.equal(await type('make it look more professional'), 'Done.')
     const first = conductorCalls()[0]
-    // (no think: the thinking tool is off here, as by default, and is offered only where it can run: live/hub.ts toolsFor)
+    // (no think: this server has no Google, OpenAI or OpenRouter key, so no thinking backend, and the tool is not offered)
     assert.deepEqual(first.tools.map(t => t.function.name).sort(), ['approve', 'build', 'change_of_mind', 'look', 'new', 'point', 'quick_edit', 'redo', 'undo'])
     assert.equal(first.messages[0].content, CONDUCTOR_INSTRUCTIONS)
     const built = host.seen.find(r => r.model === 'fake-builder')
@@ -255,7 +255,7 @@ test('without a text model: the word rule sends typed words to the builder, and 
 const TEAM = (() => { try { execFileSync('systemctl', ['--user', 'is-system-running'], { stdio: 'ignore' }); return fs.existsSync('/usr/bin/bwrap') } catch (e) { return e.status === 1 && fs.existsSync('/usr/bin/bwrap') } })()
 test('a typed request the router sends to the background team is handed off, and its report reaches the conductor', { skip: !TEAM && 'no user systemd or bubblewrap' }, async () => {
   const host = await fakeHost(models)
-  const S = await start(host, { router: true, conductor: conductorTier(host), team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { router: true, conductor: conductorTier(host), team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const P = await page(S)
   const replies = () => P.got.filter(m => m.type === 'said' && m.reply && m.done)
   try {

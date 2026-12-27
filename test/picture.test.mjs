@@ -270,7 +270,7 @@ test('a picture that cannot be taken says why; the vision tier refusing says why
 // even when the question is about the app and the app never had a screenshot (its outline does go).
 test('think: neither a picture nor a description of one reaches the thinking tool', { skip: !TEAM && 'no user systemd or bubblewrap' }, async () => {
   const host = await fakeHost(rec => ({ text: Array.isArray(rec.user) ? 'MARK-PICDESC a red star' : 'unused' }))
-  const S = await start(host, { think: { enabled: true, claude: FAKE, timeout_s: 10, max_calls: 3 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { think: { enabled: true, backend: 'claude', claude: FAKE, timeout_s: 10, max_calls: 3 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const P = await page(S)
   try {
     P.ws.send(JSON.stringify({ type: 'call', name: 'look', args: { picture: true, question: 'MARK-QUESTION what colour?' } }))

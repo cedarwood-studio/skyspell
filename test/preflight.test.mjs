@@ -1,5 +1,5 @@
-// Safe defaults and portability: the contained features are off unless the config opts in, a machine without their
-// tools degrades with a plain message, and the listener refuses a non-loopback address without a gate.
+// Safe defaults and portability: the helpers run built in on a model key, or on Claude Code where the config says so and
+// the machine has what it needs, and are off with a plain message otherwise; and the listener refuses a non-loopback address without a gate.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -17,19 +17,24 @@ const cfgOf = raw => {
   return loadConfig(f)
 }
 
-test('the background team and the thinking tool ship off', () => {
-  assert.equal(TEAM_DEFAULTS.enabled, false)
-  assert.equal(THINK_DEFAULTS.enabled, false)
-  const r = preflight(cfgOf({}), good)
-  assert.equal(r.features.team.on, false)
-  assert.equal(r.features.think.on, false)
-  assert.match(r.lines.join('\n'), /team\.enabled/)
+test('the thinking tool ships on, built in: on with a model key, off without one, and the line says which model and search', () => {
+  assert.equal(THINK_DEFAULTS.enabled, true); assert.equal(THINK_DEFAULTS.backend, 'builtin')
+  assert.equal(TEAM_DEFAULTS.backend, 'builtin')
+  const none = preflight(cfgOf({}), good)
+  assert.equal(none.features.think.on, false)
+  assert.match(none.features.think.why, /no Google, OpenAI or OpenRouter key/)
+  const keyed = preflight(cfgOf({}), { ...good, hasKey: n => n === 'GEMINI_API_KEY' })
+  assert.equal(keyed.features.think.on, true)
+  assert.match(keyed.lines.join('\n'), /thinking tool: on, built in, on gemini-4-hydrogen \(your Google key\); web search through Google/)
+  const off = preflight(cfgOf({ think: { enabled: false } }), { ...good, hasKey: () => true })
+  assert.match(off.features.think.why, /think\.enabled is false/)
 })
 
-test('a config that opts in gets them on when the machine has what they need', () => {
-  const r = preflight(cfgOf({ team: { enabled: true }, think: { enabled: true } }), good)
+test('a config that chooses Claude Code gets it when the machine has what it needs', () => {
+  const r = preflight(cfgOf({ team: { backend: 'claude' }, think: { backend: 'claude' } }), good)
   assert.deepEqual([r.features.team.on, r.features.think.on], [true, true])
-  const only = preflight(cfgOf({ think: { enabled: true } }), good)
+  assert.match(r.lines.join('\n'), /thinking tool: on, Claude Code in a sandbox/)
+  const only = preflight(cfgOf({ think: { backend: 'claude' } }), good)
   assert.deepEqual([only.features.team.on, only.features.think.on], [false, true])
 })
 
@@ -39,7 +44,7 @@ test('each missing tool turns the features off with a plain reason, and the page
     [{ exists: () => false }, /bubblewrap/], [{ which: c => (c === 'claude' ? null : '/x') }, /Claude Code was not found/], [{ login: () => false }, /no Claude Code login/],
   ]
   for (const [bad, why] of cases) {
-    const cfg = cfgOf({ team: { enabled: true }, think: { enabled: true } })
+    const cfg = cfgOf({ team: { backend: 'claude' }, think: { backend: 'claude' } })
     const r = preflight(cfg, { ...good, ...bad })
     assert.equal(r.features.team.on, false); assert.match(r.features.team.why, why); assert.match(r.features.think.why, why)
     applyPreflight(cfg, r)
@@ -67,7 +72,7 @@ test('a Claude Code login whose access token has expired still counts as a login
   assert.equal(realEnv().login(T), false, 'no file, no login')
   fs.writeFileSync(f, JSON.stringify({ claudeAiOauth: { accessToken: 'a', refreshToken: 'r', expiresAt: Date.now() - 3600e3 } }))
   assert.equal(realEnv().login(T), true)
-  const cfg = cfgOf({ team: { enabled: true, credentials: f } })
+  const cfg = cfgOf({ team: { backend: 'claude', credentials: f } })
   assert.equal(preflight(cfg, { ...good, login: realEnv().login }).features.team.on, true)
   fs.writeFileSync(f, '{}')
   assert.equal(realEnv().login(T), false)

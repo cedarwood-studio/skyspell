@@ -9,7 +9,7 @@ pkgdesc='Talk to a small web app and watch it change live, by voice and pointing
 arch=('x86_64' 'aarch64')
 url='https://github.com/cedarwood-studio/skyspell'
 license=('AGPL-3.0-only')
-depends=('nodejs>=22.18')
+depends=('nodejs>=22.19')
 makedepends=('npm')
 optdepends=('bubblewrap: share apps that load online libraries (they are bundled in a sandbox without network); also needed by the optional background team')
 source=("$_name-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"

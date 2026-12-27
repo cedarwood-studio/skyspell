@@ -7,13 +7,15 @@ import { EDIT_NAMES } from '../live/hub.ts'
 import type { ExecCall, ExecResult, Hub } from '../live/hub.ts'
 import { PictureLook } from '../pipeline/picture.ts'
 import { runLadder, SHOWN, retryable, firstLine } from '../pipeline/escalate.ts'
-import type { LadderDeps } from '../pipeline/escalate.ts'
+import type { LadderDeps, LadderResult } from '../pipeline/escalate.ts'
 import { presentDecision, FAILED_NOTE } from '../pipeline/present.ts'
+import { researchedAnswer } from '../pipeline/researched.ts'
+import type { Researched } from '../pipeline/researched.ts'
 import type { Activity } from '../pipeline/activity.ts'
 import type { createRouting } from '../pipeline/router-run.ts'
 import type { Team } from '../agents/team.ts'
 import { TALK_MAX, correctionNote } from '../agents/think.ts'
-import type { Thinker } from '../agents/think.ts'
+import type { ThinkPort } from '../agents/think.ts'
 import type { TargetSession } from '../pipeline/edit-session.ts'
 import type { LoadedConfig } from '../config/types.ts'
 import type { ServerMessage } from '../protocol.ts'
@@ -43,7 +45,7 @@ type Tool = (call: ExecCall) => ExecResult | Promise<ExecResult>
 export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow }: {
   C: Conn, cfg: LoadedConfig, spend: Spend, readKey: typeof ReadKey, nameApps: () => void,
   approveCode: (code: TargetSession, note: unknown, savedId?: string | null) => ExecResult,
-  hub: Hub, team: Team, teamPort: TeamPort, thinker: Thinker, routing: ReturnType<typeof createRouting>, activity: Activity,
+  hub: Hub, team: Team, teamPort: TeamPort, thinker: ThinkPort, routing: ReturnType<typeof createRouting>, activity: Activity,
   landing: Map<string, Landing>, demoRuns: Map<string, { account: string, call?: { name: string, args: Record<string, unknown> } }>,
   asked: Map<string, { words?: string }>, toPage: (m: ServerMessage) => void, notify: (text: string, long?: boolean) => void,
   report: (text: string) => void, log: (text: string) => void, keep: (note?: string) => void, dropImage: (id: string | null) => void,
@@ -103,27 +105,43 @@ export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub
       // (the casts here: the hub's checkCall and tidyArgs have made an edit's instruction a string, and facts a string or nothing)
       const a = call.args, followUp = a.follow_up === true && !app().isFirstVersion()
       const opts = { received: call.received, heard_at: call.heard_at, tool: followUp ? 'quick_edit' : 'build', present: { facts: (a.facts as string | undefined) || '', followUp } }
-      let r = await app().edit(a.instruction as string, opts)
-      // (the cast: a call with no job finds none)
       const dropped = () => !!hub.jobs.get(call.job as string)?.dropped
+      // (three builds at most in all: tries counts the builds made; a lookup that found nothing built nothing)
+      let tries = 0
+      // Research first (pipeline/researched.ts), only with a thinking backend on: when the voice model knows no service
+      // without a key for this data (research), or as the second attempt when the app could not get its data. Its data
+      // stays with the retries below, so a retry after a failed build does not go back to fetching.
+      const research = thinker.T.enabled
+      let researchedTried = false, kept: Researched | undefined
+      const researched = async () => {
+        researchedTried = true
+        const out = await researchedAnswer({ instruction: a.instruction as string, context: (a.facts as string | undefined) || '', talk: C.talk.slice(-TALK_MAX), thinker,
+          note: text => toPage({ type: 'code.note', text, progress: true }),
+          edit: present => { kept = present.researched; tries++; return app().edit(a.instruction as string, { ...opts, tool: 'build', present }) } })
+        return out
+      }
       // what failed, as the ladder's automatic retry tells it (pipeline/escalate.ts retryBlock, auto)
       const auto = (res: ExecResult) => firstLine(res.summary).replace(/^Nothing (changed|shown): /, '')
       const again = (res: ExecResult, tier: string, reason: string, after?: 'source' | 'last') => {
         log(`present: ${reason}`)
         C.slog?.write({ kind: 'escalation', approach: tier, automatic: true, present: true, why: reason })
         tries++
-        return app().edit(a.instruction as string, { ...opts, tool: 'build', present: { ...opts.present, followUp: false, ...(after ? { after, failed: String(res.detail?.requests || '') } : {}) },
-          escalate: { tier, reason: `nothing built yet: an answer to show (${reason})`, retry: { earlier: [], wrong: '', auto: auto(res) } } })
+        const present = after ? { ...opts.present, followUp: false, after, failed: String(res.detail?.requests || '') } : { ...opts.present, followUp: false, ...(kept ? { researched: kept } : {}) }
+        return app().edit(a.instruction as string, { ...opts, tool: 'build', present, escalate: { tier, reason: `nothing built yet: an answer to show (${reason})`, retry: { earlier: [], wrong: '', auto: auto(res) } } })
       }
-      // (three tries at most in all: the first, and two of the retries below)
-      let tries = 1
+      let r: LadderResult
+      if (a.research === true && research) r = await researched()
+      else { tries++; r = await app().edit(a.instruction as string, opts) }
       if (retryable(r) && !dropped() && r.detail?.failed !== 'present') r = await again(r, 'builder', 'once more on the fast builder, after a failure')
-      // An answer whose page could not get its data: the strong model, told which requests failed, fixes them or uses
-      // another source, or builds it without a fetch (a facts lookup, or what it knows, labeled as from memory). If that
-      // does not come up either, a last try with no fetch at all, so the user is not left with nothing on screen.
-      if (!r.ok && r.detail?.failed === 'present' && !dropped()) {
+      // An answer whose page could not get its data: looked up on the web and built with the data written in (when the
+      // thinking tool is on and that was not tried yet), else, with the thinking tool off, the strong model, told which
+      // requests failed, fixes them or uses another source, or builds it without a fetch (labeled as from memory). If that
+      // does not come up either, or the lookup found nothing, a last try with no fetch at all, so the user is not left with
+      // nothing on screen.
+      if (!r.ok && r.detail?.failed === 'present' && !dropped() && tries < 3) {
         toPage({ type: 'code.note', text: SHOWN.auto, progress: true })
-        r = await again(r, 'strong', 'its data did not load: the strong model, with what failed', 'source')
+        if (research && !researchedTried) r = await researched()
+        else if (!researchedTried) r = await again(r, 'strong', 'its data did not load: the strong model, with what failed', 'source')
         if (!r.ok && r.detail?.failed === 'present' && !dropped() && tries < 3) r = await again(r, 'builder', 'its data did not load again: without a fetch', 'last')
       }
       return r.ok || r.detail?.failed === 'present' ? r : { ...r, summary: `${String(r.summary).split('\n')[0]}\n${FAILED_NOTE}` }

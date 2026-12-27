@@ -163,9 +163,20 @@ export interface EscalateSettings {
   related_floor?: number
 }
 
-// The background team (agents/team.ts TEAM_DEFAULTS)
+// The provider a built-in helper or the search runs on: the key it uses (docs/agents-builtin.md)
+export type HelperProvider = 'google' | 'openai' | 'openrouter'
+// Which program a helper runs as: built in (an agent loop in this process, on the user's model key) or Claude Code
+export type HelperBackend = 'builtin' | 'claude'
+
+// The background team (agents/team.ts TEAM_DEFAULTS; the built-in one: agents/builtin-team.ts)
 export interface TeamSettings {
   enabled?: boolean
+  backend?: HelperBackend
+  // the built-in backend: the provider and model it runs on, and its limits per job
+  provider?: HelperProvider | null
+  agent_model?: string | null
+  max_steps?: number
+  max_usd?: number
   time_limit_min?: number
   memory_max?: string
   cpu_quota?: string
@@ -180,9 +191,16 @@ export interface TeamSettings {
   credentials?: string
 }
 
-// The thinking tool (agents/think.ts THINK_DEFAULTS); the login and the program are the team's unless set here
+// The thinking tool (agents/think.ts THINK_DEFAULTS; the built-in one: agents/builtin-think.ts); the login and the program
+// are the team's unless set here
 export interface ThinkSettings {
   enabled?: boolean
+  backend?: HelperBackend
+  // the built-in backend: the provider and model it runs on, and its limits per question
+  provider?: HelperProvider | null
+  agent_model?: string | null
+  max_steps?: number
+  max_usd?: number
   model?: string | null
   timeout_s?: number
   max_calls?: number
@@ -190,6 +208,12 @@ export interface ThinkSettings {
   memory_max?: string
   cpu_quota?: string
   claude?: string
+}
+
+// The built-in helpers' web search (agents/research.ts): whose search, or off; and what one search is counted at
+export interface SearchSettings {
+  provider?: HelperProvider | 'off'
+  usd_per_search?: number
 }
 
 // Sharing by link (share/share.ts shareConfig)
@@ -260,6 +284,7 @@ export interface RawConfig {
   router_timeout_ms?: number
   team?: TeamSettings
   think?: ThinkSettings
+  search?: SearchSettings
   share?: ShareSettings
   demo?: DemoSettings
   name_apps?: boolean
@@ -303,6 +328,7 @@ export interface Config {
   conductor?: ConductorSettings | null
   team?: TeamSettings
   think?: ThinkSettings
+  search?: SearchSettings
   // null: sharing is off
   share?: Required<Pick<ShareSettings, 'endpoint' | 'secret' | 'bar_text' | 'bar_link' | 'report_link' | 'make_link'>> & { previous?: string[] } | null
   demo?: DemoSettings

@@ -5,8 +5,9 @@ on:
 permissions:
   contents: read
 jobs:
-  # the unit suite on the two systems Skyspell supports (Linux and macOS), on the oldest Node it declares (22.18.0, the
-  # first 22.x that runs TypeScript with no flag: pinned, since '22' would resolve to the newest 22.x) and the current LTS.
+  # the unit suite on the two systems Skyspell supports (Linux and macOS), on the oldest Node it declares (22.19.0, the
+  # floor of the agent library the built-in helpers use; 22.18 was the first 22.x that runs TypeScript with no flag: pinned,
+  # since '22' would resolve to the newest 22.x) and the current LTS.
   # Windows is not supported (use WSL) and not in the matrix; the start-up message says so.
   unit:
     name: unit (${{ matrix.os }}, node ${{ matrix.node }})
@@ -16,9 +17,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: ubuntu-latest, node: '22.18.0' }
+          - { os: ubuntu-latest, node: '22.19.0' }
           - { os: ubuntu-latest, node: 'lts/*' }
-          - { os: macos-latest, node: '22.18.0' }
+          - { os: macos-latest, node: '22.19.0' }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -35,7 +36,7 @@ jobs:
       - run: npm test
       # a machine with no bubblewrap (the bundling sandbox): bundling tests skip with a reason, the rest passes, the suite exits
       - name: Unit suite with bubblewrap hidden
-        if: ${{ matrix.os == 'ubuntu-latest' && matrix.node == '22.18.0' }}
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.node == '22.19.0' }}
         run: |
           if [ -e /usr/bin/bwrap ]; then sudo mv /usr/bin/bwrap /usr/bin/bwrap.hidden; fi
           ! command -v bwrap
@@ -51,7 +52,7 @@ jobs:
         run: npm run start-check
       # the browser smoke gate in headless Firefox; when no browser can be installed it says so and the step passes
       - name: Browser smoke (skipped when no browser can be installed)
-        if: ${{ matrix.os == 'ubuntu-latest' && matrix.node == '22.18.0' }}
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.node == '22.19.0' }}
         run: |
           pw=$RUNNER_TEMP/pw
           if npm install --prefix "$pw" --no-save --no-audit --no-fund playwright-core@1.64.1 && "$pw/node_modules/.bin/playwright-core" install --with-deps firefox; then
@@ -61,7 +62,7 @@ jobs:
           fi
       # a clone run with the runtime dependencies only: no TypeScript, Node strips the types itself
       - name: A clone starts without dev dependencies
-        if: ${{ matrix.os == 'ubuntu-latest' && matrix.node == '22.18.0' }}
+        if: ${{ matrix.os == 'ubuntu-latest' && matrix.node == '22.19.0' }}
         run: |
           rm -rf node_modules && npm ci --omit=dev
           SKYSPELL_CONFIG_DIR=$RUNNER_TEMP/config SKYSPELL_STATE_DIR=$RUNNER_TEMP/state npm run preflight

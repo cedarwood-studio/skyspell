@@ -34,5 +34,12 @@ The libraries the page and the app frame load are built into `public/vendor/` by
 | css-select, css-what, domelementtype, domhandler, domutils, entities, nth-check | BSD-2-Clause |
 | boolbase, uhyphen | ISC |
 | cssomnom | Apache-2.0 |
+| @earendil-works/pi-ai, @earendil-works/pi-agent-core, @earendil-works/pi-schema, @earendil-works/pi-telemetry (the built-in helpers' agent loop) | MIT (stated in their packages; they ship no license file) |
+| openai, the one vendor SDK the helpers load | Apache-2.0 |
+| @google/genai, google-auth-library, gaxios, gcp-metadata, google-logging-utils, @anthropic-ai/sdk, @aws-sdk/*, @aws/lambda-invoke-store, @smithy/* (pulled in by pi-ai, never loaded by Skyspell) | Apache-2.0, MIT for @anthropic-ai/sdk |
+| partial-json, agent-base, http-proxy-agent, https-proxy-agent, proxy-agent-negotiate, node-fetch, fetch-blob, formdata-polyfill, data-uri-to-buffer, node-domexception, web-streams-polyfill, json-bigint, bignumber.js, json-schema-to-ts, ts-algebra, jwa, jws, extend, base64-js, bowser, debug, ms, p-retry, retry, safe-buffer, standardwebhooks, @babel/runtime, @types/node, @types/retry, undici-types | MIT |
+| ecdsa-sig-formatter, long | Apache-2.0 |
+| protobufjs and its @protobufjs/* parts, buffer-equal-constant-time | BSD-3-Clause |
+| tslib | 0BSD |
 
 The development dependencies in `package.json` are the sources of `public/vendor/`, plus their own dependencies (MIT, Apache-2.0 for `htm` and `ts-interface-checker`). Exact versions are in `package-lock.json`.
