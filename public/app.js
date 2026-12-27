@@ -46,11 +46,13 @@ function setPointMode(m) {
 // ---------- a notice that cannot be missed: why voice or an edit was refused (the daily spending stop, a voice
 // model that would not start, ...), with today's spend against the stop when it is about money ----------
 // (kind 'budget': a refusal by the daily stop or the outside budget check, said by the server's structured field)
+// the next midnight UTC, when the daily stop's count starts over, as a time on the user's own clock
+const resetAt = () => { const n = new Date(); return new Date(Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1)).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) }
 async function notice(text, kind = '') {
   $('notice').dataset.kind = kind
   let extra = ''
   if (kind === 'budget') {
-    try { const s = await (await fetch('api/status')).json(); extra = ` Spent today: $${(s.spent_today || 0).toFixed(2)} of the $${(+s.daily_usd || 0).toFixed(2)} daily stop. Voice and edits work again tomorrow (UTC), or when the stop is raised in the config.` } catch {}
+    try { const s = await (await fetch('api/status')).json(); extra = ` Spent today: $${(s.spent_today || 0).toFixed(2)} of the $${(+s.daily_usd || 0).toFixed(2)} daily stop. Voice and edits work again at ${resetAt()} your time, when the day's count starts over (midnight UTC), or when the stop is raised in the config.` } catch {}
   }
   const el = $('notice')
   el.textContent = `${text.replace(/^./, c => c.toUpperCase())}.${extra}`.replace(/\.\./g, '.')

@@ -550,6 +550,10 @@ class VoiceSession {
     this.renewals++; this.warned = null
     this.schedule()
     this.continued(why)
+    // the same connection goes on, so its standing instructions still carry the date and time it opened with: the
+    // current ones go in as a silent note, so a session that runs past midnight does not keep yesterday's date
+    const now = this.io.conventions?.()
+    if (now) this.note(`Now: ${now}`, true)
   }
   continued(why: string) {
     log(`voice session continued (${why}): ${Math.round((Date.now() - this.opened) / 1000)} s so far, ${this.renewals} renewals`)

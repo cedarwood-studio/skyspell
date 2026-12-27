@@ -45,13 +45,28 @@ export function checkUserLocale(m: { zone?: unknown, locales?: unknown } | null 
 }
 export const serverZone = () => checkZone(Intl.DateTimeFormat().resolvedOptions().timeZone) || 'UTC'
 
+// Which language tag sets the region (units) and the formats. The first tag decides; when it names no region (`en`), a
+// later tag of the same language that does (`en-GB` in `en, en-GB`) says which one is meant; else the language's
+// likeliest region from the locale data (`en` is `US`, `de` is `DE`, `pt` is `BR`). A tag of another language never
+// decides (in `de, en-US` the user is German-speaking, not American). The zone is never used to guess a country.
+export function pickLocale(tags: string[]): { locale: string, region: string } {
+  const first = tags[0] || 'en-US'
+  const info = (t: string) => { try { const l = new Intl.Locale(t); return { lang: l.language, region: l.region || '' } } catch { return { lang: '', region: '' } } }
+  const f = info(first)
+  let locale = first, region = f.region
+  if (!region) {
+    const same = tags.slice(1).find(t => { const i = info(t); return i.lang === f.lang && !!i.region })
+    if (same) { locale = same; region = info(same).region }
+  }
+  if (!region) { try { region = new Intl.Locale(first).maximize().region || '' } catch {} }
+  return { locale, region: region || 'US' }
+}
+
 // the conventions for a user (their browser's zone and languages, else this server's zone and en-US), with their
 // spoken preferences over the derived ones, at a moment
 export function conventions(user: Partial<UserLocale> | null | undefined, prefs: Prefs = {}, now = new Date()): Conventions {
   const zone = checkZone(user?.zone) || serverZone()
-  const locale = checkLocales(user?.locales)[0] || 'en-US'
-  let region = 'US'
-  try { region = new Intl.Locale(locale).maximize().region || 'US' } catch {}
+  const { locale, region } = pickLocale(checkLocales(user?.locales))
   const parts = (opts: Intl.DateTimeFormatOptions, loc = 'en-US') => new Intl.DateTimeFormat(loc, { timeZone: zone, ...opts }).formatToParts(now)
   const get = (ps: Intl.DateTimeFormatPart[], t: string) => ps.find(p => p.type === t)?.value || ''
   const d = parts({ year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' })
@@ -75,8 +90,11 @@ const ORDER = { MDY: 'month/day/year', DMY: 'day/month/year', YMD: 'year-month-d
 // The one line a model is told: the date and time where the user is, the zone's name (only the name: it is not a place
 // the user is at), the clock, the date order and the units, and to use them.
 export function conventionsLine(c: Conventions) {
+  // (the UK measures in metric but signs roads in miles and mph, and its forecasts give wind in mph)
   const unitWords = c.units === 'us'
     ? `US units (°${c.temperature}, miles, mph, inches, pounds)`
-    : `metric units (°${c.temperature}, kilometers, km/h, millimeters, kilograms)`
+    : c.region === 'GB' && !c.set.units
+      ? `metric units (°${c.temperature}, millimeters, kilograms), with miles and mph for road distances and speeds`
+      : `metric units (°${c.temperature}, kilometers, km/h, millimeters, kilograms)`
   return `The user's conventions (their browser's settings): it is ${c.weekday}, ${c.iso}, ${c.time} in their time zone, ${c.zone}${c.fromBrowser ? '' : ' (the server\'s; their browser gave none)'}. Use a ${c.hour12 ? '12' : '24'}-hour clock, ${ORDER[c.dateOrder]} dates and ${unitWords}${c.set.units || c.set.clock ? ', as they asked' : ''}: where a service takes a unit parameter, ask for these units, and say and show values in them. The zone name is a setting, not where they are.`
 }
