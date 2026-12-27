@@ -27,6 +27,12 @@ import type { PageMessage, ServerMessage } from '../protocol.ts'
 import type { LoadedConfig } from '../config/types.ts'
 import { Team } from '../agents/team.ts'
 import { Thinker, thinkCallRecord, thinkResultRecord } from '../agents/think.ts'
+import type { ThinkPort } from '../agents/think.ts'
+import { BuiltinThinker, NoThinker } from '../agents/builtin-think.ts'
+import type { ResearchDeps } from '../agents/research.ts'
+import { findKey } from '../config/settings.ts'
+import { planHelpers, staticCheck, applyEditText } from './helpers.ts'
+import { BuiltinTeam } from '../agents/builtin-team.ts'
 import { transcriptSummary } from '../pipeline/picture.ts'
 import { NAME } from '../config/name.ts'
 import { readKey, hasKey } from './keys.ts'
@@ -91,6 +97,17 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
   const saved = new SavedApps(cfg.state_dir, TARGETS)   // earlier apps, to load back (store/saved.ts)
   const savedDir = saved.dir
   const shares = new Shares(cfg)   // apps the owner shared by link (share/share.ts)
+  // which backend each helper runs on, and whose search (server/helpers.ts). A helper with none is turned off here, as the
+  // preflight does, so the voice model is not offered a tool that cannot run (live/hub.ts toolsFor). opts.helpers: a
+  // test's stand-ins (the model's stream, the search provider's fetch, read_page's lookup and connection).
+  const plan = planHelpers(cfg, name => !!findKey(name).value)
+  for (const name of ['think', 'team'] as const) {
+    cfg[name] = { ...(cfg[name] || {}), enabled: plan[name].on }
+    if (!plan[name].on) cfg.off = { ...(cfg.off || {}), [name]: cfg.off?.[name] || plan[name].why }
+  }
+  const helperStubs = opts.helpers || {}
+  const research = (): ResearchDeps => ({ search: plan.search ? { provider: plan.search.provider, key: readKey(cfg, { api_key_env: plan.search.key_env }), model: plan.search.model, usd_per_search: plan.search.usd_per_search } : null,
+    fetch: helperStubs.fetch, lookup: helperStubs.lookup, get: helperStubs.get })
   // short names for them, generated from each app's source by one cheap call on the instant tier, in turn, in the
   // background: at start, when the list is read, when a session ends, after Approve. A name set by hand is kept.
   let naming: Promise<void> | null = null, namingStopped = false
@@ -284,15 +301,22 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
     // the router behind build and change_of_mind (pipeline/router-run.ts)
     // the background team (agents/team.ts): one job at a time; what it makes lands as one change, in turn, through the hub
     // (what the team shows on the page also says whether a job is running, for the kept context: tracked)
-    const team = C.team = new Team({ cfg, stateDir: cfg.state_dir, activity, toPage: m => { if (m?.type === 'team') tracked(m); toPage(m) }, log: rec => C.slog?.write(rec),
+    // (built in, agents/builtin-team.ts, it is the same Team with an agent loop in this process instead of Claude Code: server/helpers.ts plans which)
+    const teamPlan = plan.team
+    const teamDeps: ConstructorParameters<typeof Team>[0] = { cfg, stateDir: cfg.state_dir, activity, toPage: m => { if (m?.type === 'team') tracked(m); toPage(m) }, log: rec => C.slog?.write(rec),
       images: () => (C.imgDir ? path.join(sessionsDir, C.imgDir) : null), imagesRoot: sessionsDir, files: () => (C.files.length ? C.files : null), filesDir: () => (C.filesDir ? path.join(sessionsDir, C.filesDir) : null),
       announce: text => { log(`background team: ${text.slice(0, 160)}`); jobLine(text); toPage({ type: 'team.said', text }); report(text) },
       // a job that finishes while the page is away lands when it comes back: landing renders it in the page's frame
       // (a landing dropped before it ran, by Stop everything or a change of mind, is forgotten too: it waits for nothing)
-      land: (j, source, secs) => { landing.set(j.id, { j, source, secs }); C.landingNow = (C.landingNow || 0) + 1; return attached().then(() => hub.call({ name: 'land', args: { job: j.id, title: j.title }, via: 'auto' })).finally(() => { C.landingNow--; landing.delete(j.id) }) } })
+      land: (j, source, secs) => { landing.set(j.id, { j, source, secs }); C.landingNow = (C.landingNow || 0) + 1; return attached().then(() => hub.call({ name: 'land', args: { job: j.id, title: j.title }, via: 'auto' })).finally(() => { C.landingNow--; landing.delete(j.id) }) } }
+    const team: Team = C.team = teamPlan.on && teamPlan.backend === 'builtin'
+      ? new BuiltinTeam({ ...teamDeps, ledger: spend, model: teamPlan.model, key: readKey(cfg, { api_key_env: teamPlan.key_env }), research: research(), stream: helperStubs.stream, check: staticCheck, applyEdits: applyEditText, kind: () => C.target })
+      : new Team(teamDeps)
     const landing = new Map()   // a finished job's new version, by job id, until it lands
     // the thinking tool: one call at a time, a few per session, on the subscription (agents/think.ts)
-    const thinker = C.thinker = new Thinker({ cfg, stateDir: cfg.state_dir, activity })
+    const tp = plan.think
+    const thinker: ThinkPort = C.thinker = !tp.on ? new NoThinker(cfg.off?.think || tp.why) : tp.backend === 'claude' ? new Thinker({ cfg, stateDir: cfg.state_dir, activity })
+      : new BuiltinThinker({ cfg, activity, ledger: spend, model: tp.model, key: readKey(cfg, { api_key_env: tp.key_env }), research: research(), stream: helperStubs.stream })
 
     // ---------- typed words with the voice off: the text conductor (text-session.ts; who owns C.slog when is said there) ----------
     // (call, talkLine and replyWords are made below: reached when they run, as before)

@@ -247,7 +247,7 @@ for (const name of BROWSERS) {
 
       // the same with a real background job, voice off, across a reconnect: Cancel in the list stops that job
       if (TARGETS.includes('react') && TEAM) await t.test('a real background job: Working with only the job running, still after a reconnect; Cancel in the list stops it', async () => {
-        const team = await startServer({ team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+        const team = await startServer({ team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
         const units = () => execFileSync('systemctl', ['--user', 'list-units', '--all', '--plain', '--no-legend', `skyspell-team-${process.pid}-*`], { encoding: 'utf8' }).trim()
         const { ctx, page } = await openCode(browser, team.url, { width: 360, height: 740 })
         try {
@@ -295,7 +295,7 @@ for (const name of BROWSERS) {
       if (TARGETS.includes('react') && TEAM) await t.test('the background team: a hand off runs in its own unit, lands as one change Undo takes back; Stop everything stops a build, the team and its unit, and nothing lands', async () => {
         const { scenarios } = JSON.parse(fs.readFileSync(path.join(import.meta.dirname, 'fixtures', 'team.json'), 'utf8'))
         const units = () => execFileSync('systemctl', ['--user', 'list-units', '--all', '--plain', '--no-legend', `skyspell-team-${process.pid}-*`], { encoding: 'utf8' }).trim()
-        const team = await startServer({ team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+        const team = await startServer({ team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
         try {
           const land = scenarios.find(x => x.name === 'team-lands-react')
           const r = await runScenario(browser, land, { url: team.url, timeoutMs: 120000 })
@@ -1033,7 +1033,7 @@ export default function App() {
         const host = await fakeHost(rec => (/^You are the router/.test(rec.system) ? { text: 'HAND_OFF: Tetris with levels\nBRIEF: Turn the counter into a playable Tetris.' } : rec.model === 'fake-instant' ? { text: 'YES' } : { text: `<<<<<<< FILE\n${APP}>>>>>>> FILE\n`, delay_ms: Array.isArray(rec.user) && /tetris/i.test(JSON.stringify(rec.user[1])) ? 2500 : 0 }))
         process.env.SKYSPELL_SHOT_KEY = 'k'
         const tier = model => ({ provider: 'fake', base_url: host.url, api_key_env: 'SKYSPELL_SHOT_KEY', model, usd_per_mtok_in: 0, usd_per_mtok_out: 0, extra: {} })
-        const S = await startServer({ daily_usd: 5, code_tiers: { instant: tier('fake-instant'), builder: tier('fake-builder'), vision: tier('fake-vision') }, team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+        const S = await startServer({ daily_usd: 5, code_tiers: { instant: tier('fake-instant'), builder: tier('fake-builder'), vision: tier('fake-vision') }, team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
         const { ctx, page } = await openCode(browser, S.url)
         try {
           await page.setInputFiles('#addFile', { name: 'a.png', mimeType: 'image/png', buffer: png })

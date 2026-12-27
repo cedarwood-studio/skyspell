@@ -89,3 +89,25 @@ test('docs/how-it-works.md: the vision tier it prices a picture on is the defaul
   const named = cfg.code_tiers.vision.model.split('/').pop().split('-').map(w => w.replace(/^./, c => c.toUpperCase())).join(' ')
   assert.ok(read('docs/how-it-works.md').includes(`with the default ${named} on OpenRouter, at its price as of`), `the picture's cost is priced on ${named}, and dated`)
 })
+
+// The helpers' cost note in the README (the thinking tool and the background team, built in): their caps, their default
+// models' prices from the price table, and what a search is counted at
+test('README.md: the helpers\' caps, their models\' prices and the search figure are the code\'s', async () => {
+  const { THINK_DEFAULTS } = await import('../src/agents/think.ts')
+  const { TEAM_DEFAULTS } = await import('../src/agents/team.ts')
+  const { AGENT_MODELS } = await import('../src/server/helpers.ts')
+  const { USD_PER_SEARCH } = await import('../src/agents/research.ts')
+  const doc = read('README.md')
+  const part = doc.slice(doc.indexOf('- The two helpers count against the same stop'), doc.indexOf('## Where your data goes'))
+  assert.ok(part.length > 100, 'the README has the helpers\' cost note')
+  assert.ok(part.includes(`at most $${THINK_DEFAULTS.max_usd.toFixed(2)} for one question`), `the thinking tool's cap: $${THINK_DEFAULTS.max_usd}`)
+  assert.ok(part.includes(`$${TEAM_DEFAULTS.max_usd.toFixed(2)} for one background job`), `the team's cap: $${TEAM_DEFAULTS.max_usd}`)
+  const usd = n => `$${n.toFixed(2)}`
+  for (const p of ['google', 'openai']) {
+    const M = AGENT_MODELS[p]
+    assert.ok(part.includes(`\`${M.model}\`, ${usd(M.usd_per_mtok_in)} per million tokens in`) || part.includes(`\`${M.model}\`, ${usd(M.usd_per_mtok_in)} in`), `${p}: ${M.model} at ${usd(M.usd_per_mtok_in)} in`)
+    assert.ok(part.includes(`${usd(M.usd_per_mtok_out)} out`), `${p}: ${usd(M.usd_per_mtok_out)} out`)
+  }
+  assert.ok(part.includes(`\`${AGENT_MODELS.openrouter.model}\`, at the charge OpenRouter reports`))
+  assert.ok(part.includes(`assumed $${USD_PER_SEARCH}`), `a search at $${USD_PER_SEARCH}`)
+})

@@ -1,7 +1,7 @@
 // Where Skyspell's settings and keys come from: one config file (JSON, with // comments allowed) and environment
 // variables. The environment wins over the file. Keys are read from the names people already have set.
 import { remember } from './secrets.ts'
-import type { BuildSettings, ConductorSettings, EscalateSettings, KeySettings, ModelSettings, RawConfig, ShareSettings, TeamSettings, ThinkSettings, TierName, VoiceBackend, VoiceSettings } from './types.ts'
+import type { BuildSettings, ConductorSettings, EscalateSettings, KeySettings, ModelSettings, RawConfig, SearchSettings, ShareSettings, TeamSettings, ThinkSettings, TierName, VoiceBackend, VoiceSettings } from './types.ts'
 
 // Every name a key is looked for under, in this order. The first that is set wins; then the config file's `keys`.
 export const KEY_ENVS: Record<string, string[]> = {
@@ -50,16 +50,17 @@ const BUILD = { provider: true, model: true, base_url: true, api_key_env: true, 
 const ESCALATE = { enabled: true, first_render: true, first_render_effort: true, first_render_builder_effort: true, restart_window_ms: true, restart_max_chars: true, present_effort: true,
   present_watch_s: true, present_settle_s: true, present_max_per_session: true, auto_retry: true, fast_first_token_s: true, strong_first_token_s: true, breaker_after: true,
   breaker_window_min: true, breaker_hold_min: true, window_min: true, similar_when_unhappy: true, related_floor: true } as const satisfies Record<keyof EscalateSettings, true>
-const TEAM = { enabled: true, time_limit_min: true, memory_max: true, cpu_quota: true, max_load: true, min_available_mb: true, wait_for_room_min: true, claude: true, bwrap: true,
+const TEAM = { enabled: true, backend: true, provider: true, agent_model: true, max_steps: true, max_usd: true, time_limit_min: true, memory_max: true, cpu_quota: true, max_load: true, min_available_mb: true, wait_for_room_min: true, claude: true, bwrap: true,
   model: true, token_cmd: true, credentials: true } as const satisfies Record<keyof TeamSettings, true>
-const THINK = { enabled: true, model: true, timeout_s: true, max_calls: true, max_chars: true, memory_max: true, cpu_quota: true, claude: true } as const satisfies Record<keyof ThinkSettings, true>
+const THINK = { enabled: true, backend: true, provider: true, agent_model: true, max_steps: true, max_usd: true, model: true, timeout_s: true, max_calls: true, max_chars: true, memory_max: true, cpu_quota: true, claude: true } as const satisfies Record<keyof ThinkSettings, true>
+const SEARCH = { provider: true, usd_per_search: true } as const satisfies Record<keyof SearchSettings, true>
 const SHARE = { endpoint: true, secret: true, bar_text: true, bar_link: true, report_link: true, make_link: true, previous: true } as const satisfies Record<keyof ShareSettings, true>
 const KEYS = { google: true, gemini: true, openrouter: true, openai: true } as const satisfies Record<keyof KeySettings, true>
 const SETTINGS = {
   listen: { host: true, port: true }, state_dir: true, require_identity: true, identity_header: true, allowed_logins: true, allowed_origins: true, allowed_hosts: true, daily_usd: true,
   record_every_usd: true, budget_check_cmd: true, budget_record_cmd: true, cwd: true, keep_sessions: true, dedupe_ms: true, code_progressive: true, code_target: true, resume_s: true,
   build: BUILD, patch: MODEL, code_tiers: TIERS, voice: VOICE, voices: { google: VOICE, openai: VOICE }, voice_default: true, conductor: CONDUCTOR, escalate: ESCALATE, router: true,
-  router_timeout_ms: true, team: TEAM, think: THINK, share: SHARE, demo: { grace_s: true }, name_apps: true, keys: KEYS,
+  router_timeout_ms: true, team: TEAM, think: THINK, search: SEARCH, share: SHARE, demo: { grace_s: true }, name_apps: true, keys: KEYS,
 } as const satisfies Record<keyof RawConfig, true | Names>
 
 // the settings a config file or SKYSPELL_* variable may name at the top level

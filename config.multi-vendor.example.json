@@ -17,23 +17,25 @@
  "router": true,
  "router_timeout_ms": 6000,
  "team": {
-  "enabled": false,
-  "time_limit_min": 10,
-  "memory_max": "2G",
-  "cpu_quota": "200%",
-  "max_load": 6,
-  "min_available_mb": 2048,
-  "model": null,
-  "token_cmd": null
+  "enabled": true,
+  "backend": "builtin",
+  "agent_model": null,
+  "max_steps": 40,
+  "max_usd": 0.6,
+  "time_limit_min": 5
  },
  "think": {
-  "enabled": false,
-  "model": "opus",
+  "enabled": true,
+  "backend": "builtin",
+  "agent_model": null,
+  "max_steps": 12,
+  "max_usd": 0.15,
   "timeout_s": 120,
   "max_calls": 12,
-  "max_chars": 2000,
-  "memory_max": "1G",
-  "cpu_quota": "100%"
+  "max_chars": 2000
+ },
+ "search": {
+  "usd_per_search": 0.035
  },
  "patch": {
   "provider": "google",

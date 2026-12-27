@@ -117,7 +117,7 @@ test('the voice model is offered think and told when to use it and how to treat 
 // second call while one runs, Stop everything, the timeout and the per-session cap.
 test('a think call through the server runs contained, costs nothing against the daily stop, and is limited', { skip: !TEAM && 'no user systemd or bubblewrap' }, async () => {
   const host = await fakeHost(() => ({ text: 'unused' }))
-  const S = await start(host, { think: { enabled: true, claude: FAKE, timeout_s: 3, max_calls: 3 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { think: { enabled: true, backend: 'claude', claude: FAKE, timeout_s: 3, max_calls: 3 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const P = await page(S)
   const results = () => P.got.filter(m => m.type === 'result' && m.name === 'think')
   const think = (question, extra = {}) => P.ws.send(JSON.stringify({ type: 'call', name: 'think', args: { question, ...extra } }))
@@ -176,7 +176,7 @@ test('a think call through the server runs contained, costs nothing against the 
 test('think: the app context goes with a question about the app, a screenshot-built app too, never the picture; one call at a time across pages', { skip: !TEAM && 'no user systemd or bubblewrap' }, async () => {
   const APP = `import React from 'react'\n\nexport default function App() {\n  return <aside className="side"><h2>Conversation</h2></aside>\n}\n`
   const host = await fakeHost(() => ({ text: `<<<<<<< FILE\n${APP}>>>>>>> FILE\n` }))
-  const S = await start(host, { think: { enabled: true, claude: FAKE, timeout_s: 5, max_calls: 8 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { think: { enabled: true, backend: 'claude', claude: FAKE, timeout_s: 5, max_calls: 8 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const pages = []
   const open = async () => { const P = await page(S); pages.push(P); return P }
   const ask = (P, question, n) => { P.ws.send(JSON.stringify({ type: 'call', name: 'think', args: { question, about_the_app: true } })); return P.wait(() => P.got.filter(m => m.type === 'result' && m.name === 'think').length >= n, 20000).then(() => P.got.filter(m => m.type === 'result' && m.name === 'think')[n - 1]) }

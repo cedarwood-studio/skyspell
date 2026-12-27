@@ -13,7 +13,7 @@ The package is not published yet. It will follow the first tagged release: until
 
 ## Dependencies
 
-- `nodejs>=22.18` at run time (the launcher refuses an older one), `npm` to build.
+- `nodejs>=22.19` at run time (the launcher refuses an older one), `npm` to build.
 - `bubblewrap`, optional. Skyspell runs esbuild inside bubblewrap (`/usr/bin/bwrap`, no network) to bundle the online libraries of an app that is being shared; without it, Share on such an app says why it cannot, and downloading the app as a file still works. The optional background team also runs inside it (and needs systemd and Claude Code as well). Everything else works without it.
 - `arch` lists `x86_64` and `aarch64` because esbuild, a production dependency, installs a native binary for the build machine.
 

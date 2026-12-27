@@ -567,7 +567,7 @@ test('round trip: escalate false keeps a repeat on its usual tier, and a failed 
 
 // the thinking tool runs contained (systemd and bubblewrap, tools/fake-claude.mjs standing in for Claude Code)
 const CONTAINED = await (async () => { const fs = await import('node:fs'); const { execFileSync } = await import('node:child_process'); try { execFileSync('systemctl', ['--user', 'is-system-running'], { stdio: 'ignore' }); return fs.existsSync('/usr/bin/bwrap') } catch (e) { return e.status === 1 && fs.existsSync('/usr/bin/bwrap') } })()
-const thinkOn = async () => ({ think: { enabled: true, claude: (await import('node:path')).join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), timeout_s: 15, max_calls: 4 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+const thinkOn = async () => ({ think: { enabled: true, backend: 'claude', claude: (await import('node:path')).join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), timeout_s: 15, max_calls: 4 }, team: { enabled: false, token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
 test('round trip: the third ask: the thinking tool plans from the outline and source (never a picture) while quick edits go on; the plan is applied to the app as it is then, said to be for an earlier version', { skip: !CONTAINED && 'no user systemd or bubblewrap' }, async () => {
   clearStalls()
   let v = 0

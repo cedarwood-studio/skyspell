@@ -17,7 +17,7 @@ This Skyspell isn't related to `skyspell`, the command-line spell checker.
 
 ## Run it
 
-It needs Linux or macOS (on Windows, through WSL), [Node.js](https://nodejs.org/) 22.18 or later, and at least one API key.
+It needs Linux or macOS (on Windows, through WSL), [Node.js](https://nodejs.org/) 22.19 or later, and at least one API key.
 
 The recommended setup is two keys: a Google key from [Google AI Studio](https://aistudio.google.com/apikey) for the voice, and an [OpenRouter](https://openrouter.ai/) key for building. In our measurements on December 25, 2026, OpenRouter's default model put a first version on screen in about 2 seconds, against about 6 on Google's and 8 on OpenAI's ([docs/provider-presets.md](docs/provider-presets.md)).
 
@@ -66,6 +66,7 @@ Skyspell itself is free. The model vendors bill you for what you use, on your ow
 - Measured on December 24, 2026, on one machine with one Google key and typed requests (three apps, each built once and changed once): a first version cost $0.009 to $0.011 and a small change $0.007 to $0.014. Your numbers depend on the app and your connection.
 - A daily spending stop is on by default: $1.50 a day, counted before every model call. When it's reached, nothing more is sent until midnight UTC, and the page says so. Set `daily_usd` in your config to change it.
 - The stop counts by the prices in the config, so it's an estimate. Set a spending limit on your key at the vendor too, where the vendor offers one.
+- The two helpers count against the same stop, each call as it happens, and each has its own cap: at most $0.15 for one question to the thinking tool and $0.60 for one background job (`think.max_usd`, `team.max_usd`). They run on a stronger model than building: on a Google key `gemini-4-hydrogen`, $1.50 per million tokens in and $7.50 out; on an OpenAI key `gpt-5.4-mini`, $0.75 in and $4.50 out; on OpenRouter `anthropic/claude-sonnet-5.5`, at the charge OpenRouter reports. Each web search they make is counted at an assumed $0.035 on top of its tokens (`search.usd_per_search`), since every provider charges for its search and the price is not read from their pages. A cap holds before each call: the call's input is priced before it is sent and its answer may use only what is left, so a run stays within its cap, as far as the estimate of its input (about four characters a token) is right. A call stopped part way is counted too.
 
 ## Where your data goes
 
@@ -75,7 +76,10 @@ Skyspell itself is free. The model vendors bill you for what you use, on your ow
 | OpenAI | Your voice while Talk is on with GPT Live, and what you type while it is on. When OpenAI builds: the app's source, your requests, attached files and pictures | With an OpenAI key: GPT Live, and building when it is your only key |
 | OpenRouter, and the model maker it routes to | The app's source, your requests, attached files and pictures, and "Show the problem" pictures; "Show the problem" video only when there is no Google key | With an OpenRouter key: it builds |
 | A server you name (`custom`) | The app's source, your requests, attached files and pictures | Only if you set it up |
-| Anthropic, through your own Claude Code | The app's source and the request; the thinking tool also searches the web | Only if you turn on the two optional helpers |
+| The provider whose key the helpers run on (Google, OpenAI or OpenRouter, in the order under "Helpers" below) | The thinking tool's question, its context and the last part of the conversation (with the app's source, outline and attached text files when the question is about the app; for an answer shown on screen, what to show); the background agent's brief, the app's source, the files it reads and a screenshot you attached; and the pages and search results they read | With any of those keys, unless you turn the helpers off |
+| That provider's web search: Google Search, OpenAI's web search, or OpenRouter's search partner | The short search queries the helpers' model writes from what it was given above: words of its own, never a key, a web address, or a run copied from the app or a file | When a helper searches the web |
+| Sites a helper reads | A request for one page from your computer's IP address, with no cookies and a user agent that names Skyspell | When a helper reads a page from its search results or one you named |
+| Anthropic, through your own Claude Code | The app's source and the request; the thinking tool also searches the web | Only if you choose Claude Code for a helper (`think.backend` or `team.backend` set to `claude`) |
 | Cloudflare, on your own account | The app you share and its replay | Only when you press Share |
 | Wikimedia Commons and the npm registry | Search words the edit model chooses, to find pictures and library versions, from your IP address | When the edit model asks for a lookup |
 | Sites the app itself uses | Your IP address and the app's requests (libraries, pictures, public data) | Whenever the app runs |
@@ -91,7 +95,17 @@ On your computer, under `state_dir` (`~/.local/state/skyspell` on Linux, `~/Libr
 - Download an app as one HTML file that runs on its own.
 - Talk from a laptop or desktop browser. The microphone needs `localhost` or https, so a phone needs Tailscale in front and the settings in [docs/phone.md](docs/phone.md); a simpler way is planned (see "What's next").
 - Share an app at a public link, once you've deployed the small sharing Worker to your own Cloudflare account and set your own address for abuse reports (`worker/` and [docs/how-it-works.md](docs/how-it-works.md#sharing-an-app)). Packing a page for sharing needs bubblewrap, so sharing is Linux only.
-- Hand bigger jobs to two optional helpers, a background team and a thinking tool. For now both need an outside coding-agent program, Claude Code, installed and logged in, plus Linux with a systemd user session and bubblewrap. Without it they stay off and everything else works. Built-in versions that need no outside program are being worked on. When on, each runs a Claude Code session in a sandbox that can't read your files but does have the internet. [How they're contained](docs/how-it-works.md#the-background-team).
+- Two helpers, on by default with any Google, OpenAI or OpenRouter key (see "Helpers" below): a thinking tool, for a spoken question that needs research on the web, and a background team, for a build or repair the quick edits could not do.
+
+### Helpers
+
+Both run inside Skyspell on your own key, with nothing else to install: they use the provider the text models were chosen for when its key is there, else the first of OpenRouter, Google and OpenAI you have a key for. The start-up line and `npm run preflight` say which model and which search each one uses, or why it is off.
+
+- The thinking tool answers a question the voice model hands it, after searching the web and reading a few pages. It changes nothing. An answer worth looking at whose data no free public service has (news, recent results, a price on a site) is looked up this way first and then shown with a line saying when it is from and where.
+- The background team takes a build or repair the quick edits could not do and works on it for up to five minutes; the new version lands like any change, with Undo. It can read only its own job's files and the files you attached, write only the app and its notes, and search the web only when it has seen no screenshot or file of yours. It has no shell.
+- Their web search goes to your key's provider (Google first, then OpenAI, then OpenRouter, whichever you have a key for; `search.provider` sets another, `"off"` turns it off). Pages are fetched from your computer, only https, only addresses from their own search results or from your words, never an address on your own network.
+- To turn one off, set `"think": { "enabled": false }` or `"team": { "enabled": false }` in your config, or `SKYSPELL_THINK__ENABLED=false`, `SKYSPELL_TEAM__ENABLED=false`. Either can run on your own logged-in Claude Code instead (`"backend": "claude"`: Linux only, with a systemd user session and bubblewrap; [how that is contained](docs/how-it-works.md#the-background-team)).
+- What they send and to whom is under "Where your data goes" above; how they are built and their limits: [docs/agents-builtin.md](docs/agents-builtin.md).
 
 ## How it works
 

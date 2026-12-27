@@ -30,7 +30,8 @@ test('the policy, as every instruction set carries it: on a blank screen the fir
   for (const [name, text] of [['Gemini', GEMINI_INSTRUCTIONS], ['GPT Live backend', OPENAI_BACKEND_INSTRUCTIONS], ['typed conductor', CONDUCTOR_INSTRUCTIONS]]) {
     assert.match(text, /your first and only call is build with present true/, name)
     assert.match(text, /Do not call think first/, name)
-    assert.match(text, /only when no public service without a key can supply it, and then in the same turn as the build, never before it/, name)
+    // (data no service without a key serves is looked up by the editor before it builds: research true, never a think call first)
+    assert.match(text, /When no public service without a key can supply it [^.]*set research true on that build[^.]*; do not call think for it/, name)
     assert.match(text, /On a blank screen, or over an answer you presented, build at once: never ask first whether they want it on screen/, name)
     assert.match(text, /Over an app of their own[^]*answer aloud and make one short offer to show it/, name)
     assert.match(text, /is one call, build with present and follow_up true and just the change[^.]*no think/, name)

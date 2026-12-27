@@ -112,7 +112,7 @@ test('Approve: the page is told the version on screen is approved, until it chan
 
 test('a background job keeps running while the page is away, lands when it comes back, and Undo goes back through it to the first version', { skip: !TEAM && 'no user systemd or bubblewrap' }, async () => {
   const host = await fakeHost(builder)
-  const S = await start(host, { router: true, team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { router: true, team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const A = await page(S)
   let B
   try {
@@ -177,7 +177,7 @@ test('a screenshot upload or thumbnail by connection id works only for the login
 test('a landing dropped by Stop everything is forgotten: a page that goes away afterwards is not held past resume_s', { skip: !TEAM && 'no user systemd or bubblewrap' }, async () => {
   const slow = rec => (/slow/.test(String(rec.user)) && !/^You are the router/.test(rec.system) ? { ...builder(rec), delay_ms: 5000 } : builder(rec))
   const host = await fakeHost(slow)
-  const S = await start(host, { resume_s: 1, router: true, team: { enabled: true, claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
+  const S = await start(host, { resume_s: 1, router: true, team: { enabled: true, backend: 'claude', claude: path.join(import.meta.dirname, '..', 'tools', 'fake-claude.mjs'), token_cmd: ['echo', 'fake-token'], max_load: 50, min_available_mb: 100 } })
   const A = await page(S)
   let B
   try {

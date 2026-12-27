@@ -19,6 +19,6 @@ The first public release.
 - Earlier apps, with names, are kept and can be opened again with their Undo history.
 - A daily spending stop, $1.50 by default.
 - Sharing at a public link through a Cloudflare Worker you deploy yourself, with an optional replay of how the app was made. Off until you set it up.
-- Two optional helpers, a background team and a thinking tool. For now they run an outside program, your own logged-in Claude Code, in a sandbox, and stay off without it. Off by default; Linux only.
+- Two helpers, a thinking tool and a background team, built in and on by default with a Google, OpenAI or OpenRouter key: an agent loop in the server on your own key, with web search through that provider and a guarded page reader, each with a step limit, a time limit, a cost cap and the daily stop. Either can run on your own Claude Code in a sandbox instead (`backend` `claude`, Linux only). A presented answer whose data no keyless service has is looked up first and shown with its date and sources.
 - The server listens only on this computer, and checks the host and origin of every request.
-- Needs Node.js 22.18 or later. From a clone, `npm start` runs the TypeScript source as it is, with no build step; the npm package carries the same code compiled to JavaScript.
+- Needs Node.js 22.19 or later. From a clone, `npm start` runs the TypeScript source as it is, with no build step; the npm package carries the same code compiled to JavaScript.
