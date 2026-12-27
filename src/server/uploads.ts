@@ -25,7 +25,15 @@ export function readBody(req: IncomingMessage, res: ServerResponse, { max, tooBi
 }) {
   const chunks: Buffer[] = []
   let n = 0, refused = false
-  const refuse = (code: number, error: string) => { if (refused) return; refused = true; res.writeHead(code, { ...head, connection: 'close' }); res.end(JSON.stringify({ error })) }
+  // The refusal is sent once the client has finished sending (or the drain bound cuts it off): sent while a large body is
+  // still arriving, the socket closed under the client's upload and some clients (macOS's network stack, often) saw a
+  // reset instead of the answer.
+  const refuse = (code: number, error: string) => {
+    if (refused) return
+    refused = true
+    const send = () => { if (res.headersSent || res.destroyed) return; res.writeHead(code, { ...head, connection: 'close' }); res.end(JSON.stringify({ error })) }
+    if (req.complete) send(); else { req.once('end', send); req.once('close', send) }
+  }
   req.on('data', d => {
     n += d.length
     if (refused) { if (n > drain * max) req.destroy(); return }

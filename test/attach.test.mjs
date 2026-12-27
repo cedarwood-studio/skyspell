@@ -248,3 +248,25 @@ test('a typed turn is part of the conversation as a heard one is: the router\'s 
     assert.match(resumeContext({ requests: ['x'], talk: ctx2.talk }), /User: make a bar chart of the scores and label the axes/)
   } finally { P.ws.close(); S.server.close(); host.close() }
 })
+
+// (a refusal sent while the body was still arriving closed the socket under the upload; macOS clients saw a reset)
+test('an upload refused as too large is answered once the client has sent it, not while it is still sending', async () => {
+  const http = await import('node:http')
+  const host = await fakeHost(builder)
+  const S = await start(host)
+  const P = await page(S)
+  try {
+    const u = new URL(`${S.base}/api/file?c=${P.id}&name=big.csv`)
+    let answered = 0
+    const done = new Promise((resolve, reject) => {
+      const req = http.request({ method: 'POST', host: u.hostname, port: u.port, path: u.pathname + u.search, headers: { ...S.h, 'content-length': MAX_BYTES + 10 } }, res => {
+        answered = Date.now(); let b = ''; res.on('data', d => { b += d }); res.on('end', () => resolve({ status: res.statusCode, body: b }))
+      })
+      req.on('error', reject)
+      req.write(Buffer.alloc(1000, 97))
+      setTimeout(() => { assert.equal(answered, 0, 'no answer while the body is still coming'); req.end(Buffer.alloc(MAX_BYTES + 10 - 1000, 97)) }, 300)
+    })
+    const r = await done
+    assert.equal(r.status, 413); assert.match(JSON.parse(r.body).error, /limit for a text file is 1\.0 MB/)
+  } finally { P.ws.close(); S.server.close(); host.close() }
+})
