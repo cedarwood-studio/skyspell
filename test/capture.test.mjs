@@ -46,7 +46,8 @@ function solidPng([r, g, b], w = 64, h = 48) {
 const RED = solidPng([220, 20, 20]), GREEN = solidPng([20, 170, 40]), BLUE = solidPng([20, 40, 220]), YELLOW = solidPng([240, 220, 0])
 // the pictures' host as the tool's server reaches it (GET /api/picture): a stand-in, so nothing leaves the machine
 const hosted = { 'https://nocors.example.test/b.png': GREEN, 'https://nocors.example.test/c.png': BLUE }
-const pictureGet = async u => (hosted[u.href] ? { status: 200, location: null, type: 'image/png', bytes: hosted[u.href] } : { status: 404, location: null, type: '', bytes: null })
+const serverAsked = []
+const pictureGet = async u => { serverAsked.push(u.href); return hosted[u.href] || u.pathname.startsWith('/many/') ? { status: 200, location: null, type: 'image/png', bytes: hosted[u.href] || GREEN } : { status: 404, location: null, type: '', bytes: null } }
 
 async function startServer(host) {
   const state = fs.mkdtempSync(path.join(os.tmpdir(), 'skyspell-capture-'))
@@ -249,6 +250,26 @@ for (const name of BROWSERS) {
         const said = r.results.map(x => x.summary.split('\n')[0])
         assert.match(said[0], /^Done: .*The change is inside a canvas: its drawing changed on screen/, said[0])
       })
+    } finally { await browser.close(); S.server.close(); host.close() }
+  })
+}
+
+for (const name of BROWSERS) {
+  test(`${name}: a look fetches at most a dozen pictures through the tool's server; the rest are labeled boxes, named`, { skip: !PW && 'PLAYWRIGHT_CORE is not set', timeout: 120000 }, async () => {
+    const host = await fakeHost(() => ({ text: 'A picture of an app.' }))
+    const S = await startServer(host)
+    const browser = await launch(name)
+    try {
+      const imgs = Array.from({ length: 16 }, (_, i) => `<img src="https://nocors.example.test/many/p${i}.png" style="width:60px;height:40px;margin:4px">`).join('')
+      const app = `<style>\n  ${BASE}\n  body { background: rgb(244, 241, 234); }\n</style>\n<div class="app">${imgs}</div>\n${STORE}`
+      const { ctx, page } = await open(browser, S.url, app, { width: 1200, height: 900 })
+      try {
+        const n = serverAsked.length
+        const { status } = await lookPicture(page, host)
+        const asked = serverAsked.slice(n).filter(u => u.includes('/many/'))
+        assert.ok(asked.length <= 12, `${asked.length} fetched through the server`)
+        assert.match(status, /Not captured: [4-9] pictures the app shows could not be read/, status.slice(0, 400))
+      } finally { await ctx.close() }
     } finally { await browser.close(); S.server.close(); host.close() }
   })
 }

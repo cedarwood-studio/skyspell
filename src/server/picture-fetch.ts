@@ -2,23 +2,32 @@
 // The app frame first asks the picture's host itself (a CORS request, public/frame-base.js); a host that does not allow
 // that leaves the picture unreadable to the frame, and the screenshot would show a blank where it is. The page then asks
 // this route, which fetches the picture from the host that serves it and returns the bytes to the page, which hands them to
-// the frame to draw. Guarded the way the share bundler guards its fetches (share/bundle.ts isPublic, the same check):
+// the frame to draw. Guarded by the one address guard every fetch here uses (src/address.ts). The list of addresses comes
+// from the app's frame, which runs the app's code (and that code can be shaped by what it fetched or by a model), so the
+// list narrows what is asked but is never trusted: every check below stands without it.
 // - only for the owner's own connection (gate, launch cookie, own connection, as the other page routes), and only for an
 //   address the frame reported among the pictures the app shows (the latest outline, pipeline/edit-session.ts picUrls);
+//   PER_CONN at a time and PER_MIN a minute per connection;
 // - https on the default port, no user name or password in it; each hop of a redirect checked again, MAX_HOPS at most;
 // - the host's addresses resolved and checked in the connection itself (the lookup the socket uses refuses any address
 //   that is not public: loopback, private, link-local, CGNAT, cloud metadata), so a name cannot change between check and use;
-// - no cookies, no credentials, no referrer sent; an image type by its bytes, MAX_BYTES at most, TIME_MS for all hops;
+// - no cookies, no credentials, no referrer sent; no compression asked for (an answer compressed anyway is not a picture by
+//   its bytes, so it is refused); an image type both by the host's header and by its bytes (an SVG is refused: it is a
+//   document), MAX_BYTES at most, counted as it streams, TIME_MS for all hops;
+// - every refusal after the list check is the same answer (502, one message), so the route cannot tell a page which
+//   addresses answer, how, or what they said; nothing of a host's answer but a picture's bytes is ever passed on;
 // - held in memory for the answer only: nothing is written to disk, and the bytes go to the page, not to a model.
 import https from 'node:https'
 import http from 'node:http'
 import dns from 'node:dns'
 import net from 'node:net'
-import { isPublic } from '../share/bundle.ts'
+import { publicAddress, PRIVATE_NAMES } from '../address.ts'
 import { sniffType } from '../pipeline/image.ts'
 import type { Conn } from './connection.ts'
 
-export const PICTURE_FETCH = { MAX_BYTES: 8 * 1024 * 1024, TIME_MS: 8000, MAX_HOPS: 4, PER_CONN: 4 }
+export const PICTURE_FETCH = { MAX_BYTES: 8 * 1024 * 1024, TIME_MS: 8000, MAX_HOPS: 4, PER_CONN: 4, PER_MIN: 60 }
+// the one answer for any picture that could not be fetched, whatever the reason
+export const NOT_FETCHED = 'the picture could not be fetched'
 export class FetchRefused extends Error { declare status: number; constructor(m: string, status = 422) { super(m); this.status = status } }
 
 // the picture types a browser draws, by their bytes (an SVG is not taken: it is a document, not a picture)
@@ -37,8 +46,8 @@ export function allowedUrl(raw: string): URL {
   if (u.protocol !== 'https:') throw new FetchRefused('only https addresses are fetched', 400)
   if (u.port && u.port !== '443') throw new FetchRefused('only the default https port is fetched', 400)
   if (u.username || u.password) throw new FetchRefused('an address with a user name or password is not fetched', 400)
-  const h = u.hostname.replace(/^\[|\]$/g, '')
-  if (net.isIP(h) && !isPublic(h)) throw new FetchRefused('not a public address')
+  const h = u.hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '')
+  if (net.isIP(h) ? !publicAddress(h) : PRIVATE_NAMES.test(h) || !h.includes('.')) throw new FetchRefused('not a public address')
   return u
 }
 
@@ -50,7 +59,7 @@ export function publicLookup(resolve: typeof dns.lookup = dns.lookup) {
     resolve(host, { ...opts, all: true }, (err, list) => {
       if (err) return cb(err, '')
       const all = list as unknown as dns.LookupAddress[]
-      const bad = all.find(a => !isPublic(a.address))
+      const bad = all.find(a => !publicAddress(a.address))
       if (!all.length || bad) return cb(Object.assign(new Error(`${host} resolves to an address that is not public`), { code: 'ENOTPUBLIC' }), '')
       if (opts.all) return cb(null, all)
       cb(null, all[0].address, all[0].family)
@@ -113,12 +122,17 @@ export async function getPicture(C: Conn | null | undefined, res: http.ServerRes
   const raw = String(url.searchParams.get('u') || '').slice(0, 2048)
   if (!C.code?.picUrls?.has(raw)) return json(404, { error: 'not a picture the app shows' })
   if ((C.picFetches || 0) >= PICTURE_FETCH.PER_CONN) return json(429, { error: 'busy' })
+  const now = Date.now()
+  C.picTimes = (C.picTimes || []).filter(t => now - t < 60000)
+  if (C.picTimes.length >= PICTURE_FETCH.PER_MIN) return json(429, { error: 'busy' })
+  C.picTimes.push(now)
   C.picFetches = (C.picFetches || 0) + 1
   try {
     const p = await fetchPicture(raw, get)
     res.writeHead(200, { 'content-type': p.type, 'content-length': p.bytes.length, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', 'content-security-policy': "default-src 'none'; sandbox" })
     res.end(head ? undefined : p.bytes)
-  } catch (e) {
-    json(e instanceof FetchRefused ? e.status : 502, { error: e instanceof FetchRefused ? e.message : 'failed' })
+  } catch {
+    // (the reason stays here: FetchRefused carries it for the tests, the page gets the one answer)
+    json(502, { error: NOT_FETCHED })
   } finally { C.picFetches = (C.picFetches || 1) - 1 }
 }

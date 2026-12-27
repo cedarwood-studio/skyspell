@@ -170,6 +170,11 @@ const BOUNDARY_HEARD_MS = 1500, BOUNDARY_OUT_MS = 1000, RECONNECT_BY_MS = 4000
 // 0 = never) the session moves to a fresh connection, which starts from the summarized context and holds no image. It
 // waits this long after the model's response that used the last picture, on top of the turn boundary.
 const PICTURES_BEFORE_RENEW = 5, PICTURE_GRACE_MS = 2500
+// A vendor that ends its connection this soon after a picture went into it may have taken the picture for video (Gemini
+// Live caps a session with video at 2 minutes): the session goes on as after any close, and for the rest of it pictures
+// go to the vision tier instead (picturesOff), which the user is told once, with the fresh connection.
+export const PICTURE_SUSPECT_MS = 30000
+export const PICTURES_OFF = 'Screenshots are described by the vision model for the rest of this session.'
 
 // A call made on a voice connection that has since ended (any transition: a fresh vendor connection, Talk stopped and
 // pressed again) is told to the connection that is there when it finishes, as a session notice; it never made the call.
@@ -279,7 +284,7 @@ class VoiceSession {
   declare lastActivity: number; declare lastHeardAt?: number; declare lastOut?: number; declare lastSaidAt?: number
   declare limitAt: number; declare lookupSpeech?: number; declare lookups?: Map<string, { at: number, chars: number, logged: boolean }>; declare maxTimer?: Timer; declare muted?: boolean
   declare next?: VendorSocket | null; declare onDone?: (o: { reason: string, usd: number }) => void; declare opened: number; declare outBytes: number; declare pending: number
-  declare pictureDoneAt?: number | null; declare pictureTimer?: Timer; declare pictures?: Map<string, Picture>; declare picturesHeld?: number
+  declare pictureDoneAt?: number | null; declare pictureAt?: number; declare picturesOff?: boolean; declare picturesOffUntold?: boolean; declare pictureTimer?: Timer; declare pictures?: Map<string, Picture>; declare picturesHeld?: number
   declare prev?: VendorSocket | null; declare pumpTimer?: Timer; declare queued: Notice[]; declare readKey: KeyReader; declare reason?: string
   declare renewals: number; declare reopenTimer?: Timer; declare reopens: number[]; declare settleTimer?: Timer
   declare sockStarted: number; declare spend: SpendLedger; declare started: number; declare usageSeconds?: number | null; declare usedBefore: number
@@ -387,6 +392,12 @@ class VoiceSession {
     // (the connection that made a call still running is gone: its result is told to the next one, not sent to none)
     // (and a goAway's check, about that connection, stops: what follows is decided here)
     if (wasLive) { this.retire(); this.ws = null; this.gen++; clearInterval(this.goAwayTimer); this.goAwayTimer = undefined }
+    // (a close soon after a picture: no more pictures into this session; see PICTURE_SUSPECT_MS)
+    if (wasLive && !this.closed && !this.picturesOff && this.pictureAt && Date.now() - this.pictureAt < PICTURE_SUSPECT_MS) {
+      this.picturesOff = true; this.picturesOffUntold = true
+      log(`voice session: the vendor closed ${Math.round((Date.now() - this.pictureAt) / 1000)} s after a picture; pictures go to the vision tier from now on`)
+      this.io.log?.write({ kind: 'pictures_off', after_s: Math.round((Date.now() - this.pictureAt) / 1000) })
+    }
     if (this.closed) { if (!this.ws && !this.next) this.finish(this.reason || 'closed'); return }
     // a fresh connection failed while the one in use goes on (Gemini's goAway): warned; the old one's own close decides
     if (this.ws) return this.vendorWarning(this.vendorCloseAt - Date.now())
@@ -500,7 +511,7 @@ class VoiceSession {
   // answers and sent with that call's result (reply). Only a vendor that takes an image cleanly can (canTakePicture).
   canTakePicture() { return false }
   holdPicture(id: unknown, pic: Picture) {
-    if (!this.canTakePicture() || this.closed) return false
+    if (this.picturesOff || !this.canTakePicture() || this.closed) return false
     ;(this.pictures ||= new Map()).set(String(id), pic)
     if (this.pictures.size > 2) { const [oldest] = this.pictures.keys(); this.pictures.delete(oldest) }
     return true
@@ -508,7 +519,7 @@ class VoiceSession {
   takePicture(id: unknown) {
     const p = this.pictures?.get(String(id))
     if (!p) return null
-    this.pictures?.delete(String(id)); this.pictureSent()
+    this.pictures?.delete(String(id)); this.pictureAt = Date.now(); this.pictureSent()
     return p
   }
   // A picture went into this vendor session. At the Nth, once the model has finished the response that used it and the
@@ -557,7 +568,10 @@ class VoiceSession {
   }
   continued(why: string) {
     log(`voice session continued (${why}): ${Math.round((Date.now() - this.opened) / 1000)} s so far, ${this.renewals} renewals`)
-    this.io.toPage({ type: 'live.renewed', text: why === 'work' ? CONTINUED_WORK : why === 'fresh connection' ? CONTINUED_FRESH : CONTINUED })
+    const text = why === 'work' ? CONTINUED_WORK : why === 'fresh connection' ? CONTINUED_FRESH : CONTINUED
+    const off = why === 'fresh connection' && this.picturesOffUntold
+    if (off) this.picturesOffUntold = false
+    this.io.toPage({ type: 'live.renewed', text: off ? `${text} ${PICTURES_OFF}` : text })
     this.io.log?.write({ kind: 'renewed', why, renewals: this.renewals, open_s: Math.round((Date.now() - this.opened) / 1000) })
   }
   endingSoon(text = ENDING_SOON) {

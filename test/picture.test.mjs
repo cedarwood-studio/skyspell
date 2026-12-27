@@ -8,10 +8,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { execFileSync } from 'node:child_process'
 import { WebSocketServer } from 'ws'
-import { pictureMode, fencePicture, transcriptSummary, checkPicture, PICTURE_DEFAULTS, PictureLook, missingName, missingLine } from '../src/pipeline/picture.ts'
+import { pictureMode, fencePicture, transcriptSummary, checkPicture, PICTURE_DEFAULTS, PictureLook, missingName, missingLine, PICTURES_PER_MIN } from '../src/pipeline/picture.ts'
 import { canvasChange, judgeRules } from '../src/pipeline/check.ts'
 import { TOOLS, checkCall } from '../src/live/hub.ts'
-import { TOOL_POLICY, OpenAIVoice } from '../src/live/voice.ts'
+import { TOOL_POLICY, OpenAIVoice, GeminiVoice, PICTURES_OFF, CONTINUED_FRESH } from '../src/live/voice.ts'
 import { loadConfig } from '../src/server/server.ts'
 import { fakeHost } from './fake-host.mjs'
 import { start, page, tinyJpeg } from './fake-page.mjs'
@@ -328,4 +328,40 @@ test('a picture renewal refused by the daily stop is asked for again at the next
     await new Promise(r => setTimeout(r, 3000))
     assert.equal(renewed, 1, 'asked again at the next picture, and renewed')
   } finally { v.resetPictures() }
+})
+
+test('a model that calls look again and again gets the outline after a few screenshots a minute', async () => {
+  let captures = 0
+  const code = { look: async () => ({ ok: true, summary: 'OUTLINE' }), capture: async () => { captures++; return null } }
+  const pl = new PictureLook({ cfg: loadConfig(null), spend: { check: () => null, add() {} }, readKey: () => 'k' })
+  for (let i = 0; i < PICTURES_PER_MIN + 3; i++) await pl.look({ code, via: 'google', callId: `c${i}` })
+  assert.equal(captures, PICTURES_PER_MIN)
+  const r = await pl.look({ code, via: 'google', callId: 'last' })
+  assert.match(r.summary, /No picture: more than \d+ screenshots in a minute/)
+})
+
+test('a vendor that closes soon after a picture: the session goes on, pictures go to the vision tier, the user is told once', () => {
+  const cfg = loadConfig(null)
+  const sent = []
+  const v = new GeminiVoice(cfg, cfg.voices.google, { check: () => null, add() {}, flush() {} }, () => 'k', { toPage: m => sent.push(m), audioToPage() {}, call: async () => ({ ok: true, summary: '' }) })
+  const ws = { close() {}, removeAllListeners() {}, terminate() {} }
+  v.started = v.opened = v.lastHeardAt = Date.now(); v.ws = ws; v.retire = () => {}   // (the user is talking: a close is worth another connection)
+  let reopened = 0
+  v.reconnect = () => { reopened++ }
+  try {
+    assert.equal(v.holdPicture('k1', { mime: 'image/jpeg', data: 'AA', question: '' }), true)
+    assert.ok(v.takePicture('k1'))
+    v.dropped(ws, { code: 1011, reason: 'Internal error encountered.' })
+    assert.equal(v.picturesOff, true)
+    assert.ok(!v.closed, 'the session is not ended'); assert.ok(v.reopenTimer, 'a fresh connection is on its way')
+    assert.equal(v.holdPicture('k2', { mime: 'image/jpeg', data: 'AA', question: '' }), false, 'no more pictures into this session')
+    v.continued('fresh connection'); v.continued('fresh connection')
+    const said = sent.filter(m => m.type === 'live.renewed').map(m => m.text)
+    assert.deepEqual(said, [`${CONTINUED_FRESH} ${PICTURES_OFF}`, CONTINUED_FRESH], 'told once')
+  } finally { clearTimeout(v.reopenTimer); v.resetPictures() }
+  // a close long after the last picture changes nothing
+  const w = new GeminiVoice(cfg, cfg.voices.google, { check: () => null, add() {}, flush() {} }, () => 'k', { toPage() {}, audioToPage() {}, call: async () => ({ ok: true, summary: '' }) })
+  w.started = w.opened = Date.now(); w.ws = ws; w.retire = () => {}; w.reconnect = () => {}
+  w.pictureAt = Date.now() - 120000
+  try { w.dropped(ws, { code: 1011 }); assert.ok(!w.picturesOff) } finally { clearTimeout(w.reopenTimer) }
 })

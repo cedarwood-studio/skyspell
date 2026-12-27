@@ -584,7 +584,8 @@
   // will not draw the SVG cleanly, the picture is the canvases alone, and it says so.
   // Nothing here is the app's: a failure is reported to the page as a failed capture, never as an app error.
   // (ms: the whole capture; pics_ms: the pictures' share of it, after which the rest are drawn as labeled boxes)
-  const CAP = { side: 1024, bytes: 200000, ms: 9000, els: 1500, load_ms: 1500, pics_ms: 5000, pic_side: 1024, pics: 60 }
+  // (server_pics: how many of one capture's pictures may go through the tool's server; the rest are labeled boxes, named)
+  const CAP = { side: 1024, bytes: 200000, ms: 9000, els: 1500, load_ms: 1500, pics_ms: 5000, pic_side: 1024, pics: 60, server_pics: 12 }
   const NO_COPY = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript', 'iframe', 'object', 'embed', 'title', 'head'])
   // the canvases on screen, read now: { el, rect, copy } or { el, rect, skip: why }
   function readCanvases(s) {
@@ -755,14 +756,21 @@
       .then(async b => { fetchWait.delete(id); if (!(b instanceof Blob)) return null; try { return await createImageBitmap(b) } catch { return null } })
   }
   // copies kept for the next capture (a look, then another, or a demonstration's pictures): by URL and size
+  // (at most 80 copies and about 16 MB of data URLs in all, the oldest dropped first: a phone's memory is small)
   const picCache = new Map()
+  let picCacheChars = 0
+  function cacheKeep(k, d) {
+    if (picCache.has(k)) picCacheChars -= picCache.get(k).length
+    picCache.set(k, d); picCacheChars += d.length
+    while (picCache.size > 80 || (picCacheChars > 16e6 && picCache.size > 1)) { const [old, v] = picCache.entries().next().value; picCache.delete(old); picCacheChars -= v.length }
+  }
   // Every picture on screen as a data URL, or null for one none of the routes could read: Map url -> data URL | null
   async function inlinePictures(s, ms) {
     const out = new Map()
     const list = picSources(s)
     const end = performance.now() + ms
     const left = () => Math.max(0, end - performance.now())
-    const keep = (p, d) => { out.set(p.url, d); if (d) { picCache.set(`${p.url} ${p.need}`, d); if (picCache.size > 80) picCache.delete(picCache.keys().next().value) } }
+    const keep = (p, d) => { out.set(p.url, d); if (d) cacheKeep(`${p.url} ${p.need}`, d) }
     const draw = (p, src, w, h) => { try { return scaled(src, w, h, p.need) } catch { return null } }
     const need = []
     for (const p of list) {
@@ -778,7 +786,8 @@
       const d = im ? draw(p, im, im.naturalWidth, im.naturalHeight) : null
       if (d) keep(p, d); else if (p.url.startsWith('https:')) refused.push(p); else out.set(p.url, null)
     }))
-    const queue = [...refused]
+    const queue = refused.slice(0, CAP.server_pics)
+    for (const p of refused.slice(CAP.server_pics)) out.set(p.url, null)
     await Promise.all([0, 1, 2, 3].map(async () => {
       for (let p; (p = queue.shift());) {
         if (left() < 50) { out.set(p.url, null); continue }

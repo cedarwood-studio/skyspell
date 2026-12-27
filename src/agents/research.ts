@@ -21,6 +21,7 @@ import { redact } from '../config/secrets.ts'
 import { ESTIMATE_PRICE } from '../pipeline/models.ts'
 import { textResult } from './loop.ts'
 import type { AgentTool } from './loop.ts'
+import { publicAddress, PRIVATE_NAMES } from '../address.ts'
 
 export type SearchProvider = 'google' | 'openai' | 'openrouter'
 // the order a provider is chosen in when the config names none (docs/agents-builtin.md says why)
@@ -165,55 +166,8 @@ export class Allowed {
 
 // ---------- the address guard ----------
 
-// Whether an address may be connected to: a public unicast address, nothing else. IPv4-mapped IPv6 is judged as IPv4.
-export function publicAddress(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b, c] = ip.split('.').map(Number)
-    if (a === 0 || a === 10 || a === 127) return false                 // this network, private, loopback
-    if (a === 100 && b >= 64 && b <= 127) return false                  // carrier-grade NAT
-    if (a === 169 && b === 254) return false                            // link-local, the cloud metadata address among them
-    if (a === 172 && b >= 16 && b <= 31) return false                   // private
-    if (a === 192 && b === 168) return false                            // private
-    if (a === 192 && b === 0 && (c === 0 || c === 2)) return false      // IETF protocol assignments, documentation
-    if (a === 192 && b === 88 && c === 99) return false                 // 6to4 relay
-    if (a === 198 && (b === 18 || b === 19)) return false               // benchmarking
-    if (a === 198 && b === 51 && c === 100) return false                // documentation
-    if (a === 203 && b === 0 && c === 113) return false                 // documentation
-    if (a >= 224) return false                                          // multicast, reserved, broadcast
-    return true
-  }
-  if (!net.isIPv6(ip)) return false
-  const h = expand6(ip)
-  if (!h) return false
-  // IPv4 inside IPv6: mapped (::ffff:a.b.c.d), compatible (::a.b.c.d), NAT64 (64:ff9b::/96)
-  const v4 = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`
-  if (h.slice(0, 5).every(x => x === 0) && h[5] === 0xffff) return publicAddress(v4(h[6], h[7]))
-  if (h.slice(0, 4).every(x => x === 0) && h[4] === 0xffff && h[5] === 0) return publicAddress(v4(h[6], h[7]))   // IPv4-translated (::ffff:0:a.b.c.d)
-  if (h.slice(0, 6).every(x => x === 0)) return false                   // ::, ::1 and the deprecated compatible form
-  if (h[0] === 0x64 && h[1] === 0xff9b && h.slice(2, 6).every(x => x === 0)) return publicAddress(v4(h[6], h[7]))
-  if (h[0] === 0x64 && h[1] === 0xff9b) return false                    // local-use NAT64 (64:ff9b:1::/48) and the rest of 64:ff9b::/32
-  if (h[0] === 0x100 && h.slice(1, 4).every(x => x === 0)) return false // discard-only (100::/64)
-  if ((h[0] & 0xfe00) === 0xfc00) return false                          // unique local (fd00:ec2::254, a metadata address, among them)
-  if ((h[0] & 0xffc0) === 0xfe80 || (h[0] & 0xffc0) === 0xfec0) return false   // link-local, site-local
-  if ((h[0] & 0xff00) === 0xff00) return false                          // multicast
-  if (h[0] === 0x2001 && h[1] === 0x0db8) return false                  // documentation
-  if (h[0] === 0x2002) return publicAddress(v4(h[1], h[2]))             // 6to4: the IPv4 address inside
-  if (h[0] === 0x2001 && h[1] === 0) return false                       // Teredo
-  return true
-}
-function expand6(ip: string): number[] | null {
-  let s = ip.split('%')[0]
-  // a dotted IPv4 tail becomes two groups
-  const m = /(\d+\.\d+\.\d+\.\d+)$/.exec(s)
-  if (m) { const p = m[1].split('.').map(Number); s = s.slice(0, -m[1].length) + `${((p[0] << 8) | p[1]).toString(16)}:${((p[2] << 8) | p[3]).toString(16)}` }
-  const [head, tail] = s.split('::')
-  const hs = head ? head.split(':') : [], ts = tail != null && tail ? tail.split(':') : []
-  const fill = s.includes('::') ? 8 - hs.length - ts.length : 0
-  const groups = [...hs, ...Array(Math.max(0, fill)).fill('0'), ...ts].map(g => parseInt(g, 16))
-  return groups.length === 8 && groups.every(g => g >= 0 && g <= 0xffff) ? groups : null
-}
-// host names that are never public, whatever they resolve to
-const PRIVATE_NAMES = /(^|\.)(localhost|local|internal|intranet|lan|home|corp|localdomain|home\.arpa)$|^metadata(\.google\.internal)?$/i
+// (the guard itself is shared with the share bundler and the picture fetch: src/address.ts)
+export { publicAddress }
 
 type LookupFn = (host: string) => Promise<{ address: string, family: number }[]>
 const realLookup: LookupFn = host => dns.promises.lookup(host, { all: true, verbatim: true })

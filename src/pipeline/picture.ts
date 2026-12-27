@@ -43,6 +43,8 @@ type Described = { ok: true, text: string, usd: number, ms: number } | { ok: fal
 // "Pictures of the app").
 export const PICTURE_DEFAULTS: Record<string, string> = { openai: 'direct', google: 'direct' }
 export const PICTURE_MODES = ['direct', 'vision', 'off']
+// at most this many screenshots a minute per connection: a model that calls look again and again gets the outline
+export const PICTURES_PER_MIN = 8
 export const PICTURE_MAX_BYTES = 300000      // what the frame sends is at most about 200 kB
 export const DESCRIBE_MAX = 1200             // characters of description the voice model gets
 const DESCRIBE_MS = 25000
@@ -125,8 +127,9 @@ export function missingLine(names: string[], n: number) {
 
 // deps: { cfg, spend, readKey, activity }
 export class PictureLook {
+  declare taken: number[]
   declare activity: PictureDeps['activity']; declare cfg: PictureConfig; declare readKey: PictureDeps['readKey']; declare spend: PictureDeps['spend']
-  constructor(deps: PictureDeps) { Object.assign(this, deps) }
+  constructor(deps: PictureDeps) { Object.assign(this, deps); this.taken = [] }
   // a look: { code (TargetSession), args, via, driver (the voice session, or null), callId }. A look the user asked for (a
   // voice or the typed box) is a screenshot with the outline; any other (the pipeline's, a scripted replay's) the outline only
   async look({ code, args = {}, via, driver = null, callId }: { code: LookSession, args?: Record<string, unknown>, via: string, driver?: PictureDriver | null, callId: string }) {
@@ -137,6 +140,10 @@ export class PictureLook {
     const no = (why: string) => ({ ...r, summary: `${r.summary}\nNo picture: ${why}. Answer from the outline.`, detail: { ...r.detail, picture: { ok: false, why } } })
     let mode = pictureMode(this.cfg, via)
     if (mode === 'off') return no('pictures are turned off for this voice')
+    const now = Date.now()
+    this.taken = this.taken.filter(t => now - t < 60000)
+    if (this.taken.length >= PICTURES_PER_MIN) return no(`more than ${PICTURES_PER_MIN} screenshots in a minute; the outline is the screen as it is now`)
+    this.taken.push(now)
     // (a voice that cannot take one now, GPT Live with client delegation for one, gets the vision tier's description)
     if (mode === 'direct' && !driver?.canTakePicture?.()) mode = 'vision'
     const P = { ...this.cfg.code_tiers.vision, max_tokens: 300, temperature: 0.2 }

@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
 import { rootDirs } from '../agents/team.ts'
 import { SHARED_HOSTS, ASSET_TYPES, MAX_ASSET, MAX_ASSETS, MAX_ASSET_TOTAL } from '../../worker/worker.mjs'
+import { publicAddress } from '../address.ts'
 
 const HOSTS = new Set(SHARED_HOSTS.map(u => new URL(u).hostname))
 const CDNS = new Set(['esm.sh', 'cdn.jsdelivr.net', 'unpkg.com'])
@@ -319,36 +320,5 @@ export async function publicAddresses(host: string) {
   const list = await dns.promises.lookup(host, { all: true })
   for (const { address } of list) if (!isPublic(address)) throw new BundleError(`${host} resolves to ${address}, which is not a public address`)
 }
-export function isPublic(ip: string): boolean {
-  if (net.isIPv4(ip)) {
-    const [a, b] = ip.split('.').map(Number)
-    return !(a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0) || (a === 198 && (b === 18 || b === 19)) || a >= 224)
-  }
-  if (net.isIPv6(ip)) {
-    const x = ip.toLowerCase()
-    const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(x)
-    if (mapped) return isPublic(mapped[1])
-    // an IPv4 address carried inside an IPv6 one, in any spelling (::ffff:7f00:1, ::127.0.0.1, NAT64 64:ff9b::, 6to4 2002::):
-    // judged as that IPv4 address
-    const g = groups6(x)
-    if (!g) return false
-    const v4 = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`
-    if (g.slice(0, 5).every(n => n === 0) && (g[5] === 0xffff || (g[5] === 0 && (g[6] !== 0 || g[7] > 1)))) return isPublic(v4(g[6], g[7]))
-    if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every(n => n === 0)) return isPublic(v4(g[6], g[7]))
-    if (g[0] === 0x2002) return isPublic(v4(g[1], g[2]))
-    return !(x === '::' || x === '::1' || x.startsWith('fc') || x.startsWith('fd') || /^fe[89ab]/.test(x) || x.startsWith('ff') || x.startsWith('2001:db8'))
-  }
-  return false
-}
-// an IPv6 address as its eight 16-bit groups (a dotted IPv4 tail becomes the last two), or null
-function groups6(x: string): number[] | null {
-  let s = x.replace(/%.*$/, '')
-  const tail = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(s)
-  if (tail) { const [a, b, c, d] = tail.slice(1).map(Number); s = s.slice(0, tail.index) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}` }
-  const [head, rest] = s.split('::')
-  const h = head ? head.split(':') : [], r = rest != null && rest !== '' ? rest.split(':') : []
-  const fill = s.includes('::') ? 8 - h.length - r.length : 0
-  const all = [...h, ...Array(Math.max(0, fill)).fill('0'), ...r]
-  if (all.length !== 8 || all.some(p => !/^[0-9a-f]{1,4}$/.test(p))) return null
-  return all.map(p => parseInt(p, 16))
-}
+// (the one address guard, shared with read_page and the picture fetch: src/address.ts)
+export const isPublic = publicAddress
