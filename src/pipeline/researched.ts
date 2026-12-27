@@ -20,7 +20,8 @@ export const researchQuestion = (instruction: string) => `Find the current data 
 export function parseResearched(answer: string, today = new Date().toISOString().slice(0, 10)): Researched {
   const text = String(answer || '').slice(0, RESEARCHED_MAX)
   const asOf = /^\s*As of:\s*(.+)$/im.exec(text)?.[1]?.trim().slice(0, 40) || today
-  const sources = (/^\s*Sources?:\s*(.+)$/im.exec(text)?.[1] || '').split(/,|;| and /).map(s => s.replace(/[^\p{L}\p{N} .&'()-]/gu, '').trim()).filter(Boolean).slice(0, 4).map(s => s.slice(0, 40))
+  // (a remark in brackets, "(via a search summary)", is not a source name, closed or not)
+  const sources = (/^\s*Sources?:\s*(.+)$/im.exec(text)?.[1] || '').replace(/\s*\([^)]*\)?/g, '').split(/,|;| and /).map(s => s.replace(/[^\p{L}\p{N} .&'()-]/gu, '').trim()).filter(Boolean).slice(0, 4).map(s => s.slice(0, 40))
   return { text, asOf: asOf.replace(/[^\p{L}\p{N} ,.:/-]/gu, ''), sources: sources.length ? sources : ['web search'] }
 }
 const named = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} and ${list.at(-1)}` : list[0])
@@ -28,7 +29,7 @@ const named = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join('
 // What the builder is told for a researched answer, instead of the present rule's "fetch it in the page"
 export function researchedRule(r: Researched) {
   return `This is an answer to a question, shown next to a spoken one: make a small app that shows it, fast, on one screen. Plain and clear beats elaborate.
-- The data was looked up on the web beforehand and is given below: write it into the app as constants and show it. Do not fetch anything; no service without a key has this data.
+- The data was looked up on the web beforehand and is given below: write it into the app as constants and show it. Do not fetch anything; no service without a key has this data. Where the request names a service to read from, this data takes its place: do not show that the service failed, and do not call this data a fallback.
 - Every number and name on screen comes from the data below: never invent, estimate or add values it does not have. Where it says something could not be found, show that plainly.
 - Show one small line under the answer, exactly: "As of ${r.asOf}, from ${named(r.sources)}."
 - Set data-answer-state="ready" on the root element (or "empty" when the data below says nothing was found).

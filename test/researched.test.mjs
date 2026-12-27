@@ -40,6 +40,8 @@ test('the research answer is parsed for its date and sources; the builder is tol
   const r = parseResearched(RESEARCH)
   assert.deepEqual([r.asOf, r.sources], ['2026-12-20', ['Example News', 'Wiki']])
   assert.deepEqual(parseResearched('nothing dated', '2026-12-27').sources, ['web search'])
+  assert.deepEqual(parseResearched('x\nAs of: 2026-12-27\nSources: roadtrips.com (via Google Search summary, 2026), Wiki').sources, ['roadtrips.com', 'Wiki'], 'a remark in brackets is not a source')
+  assert.match(researchedRule(r), /do not show that the service failed/)
   assert.equal(parseResearched('nothing dated', '2026-12-27').asOf, '2026-12-27')
   const rule = researchedRule(r)
   assert.match(rule, /Do not fetch anything/); assert.match(rule, /exactly: "As of 2026-12-20, from Example News and Wiki\."/)

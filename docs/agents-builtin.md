@@ -134,4 +134,5 @@ Checked and holding (each with a test in `test/research.test.mjs`, `test/builtin
 - The background agent's static check parses the app; it does not run it. Whether the app works is decided after it lands, by the existing render check, repair and Undo, as for any change.
 - A background job that read a page may write app code that fetches from a site that page named; the app frame allows https requests (unchanged), and the app holds only what the user put in it. A job that has seen a screenshot or an attached file has no web tools at all.
 - The background agent's allowed addresses start from the request the router handed it, which a model wrote from the user's words.
+- When the request itself names a service to read from and that service fails, the second try may keep the page's failure notice and show the looked-up data beside it as a reference line, rather than in its place.
 - The packages are large for what is used (see the table above): four vendor SDKs installed, one loaded.
