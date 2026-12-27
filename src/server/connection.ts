@@ -47,7 +47,9 @@ export type Conn = {
   pendingThink?: { id: string, instruction: string, at: number, cancel: (reason: string) => void } | null, ladderThinking?: boolean,
   roundSnap?: { id: number | undefined, snap: ReturnType<Ladder['snapshot']> | undefined }, presentN?: number, stoppedAt?: number,
   // attachments (set by attachments.ts: attach, attachFile, dropImage)
-  shots: Map<string, { file: string, mime: string }>, imgDir?: string, files: AttachedFile[], filesDir?: string, fileN: number,
+  shots: Map<string, { file: string, mime: string }>, imgDir?: string,
+  // pictures the page is fetching through /api/picture right now (server/picture-fetch.ts)
+  picFetches?: number, files: AttachedFile[], filesDir?: string, fileN: number,
   attach: (img: ReturnType<typeof prepareImage>) => object, attachFile: (f: TextFile) => object, dropImage: (id: string | null) => void,
   // Show the problem (set by demo-run.ts)
   demo: DemoState | null, demoReceive: (id: string, body: Buffer) => object,

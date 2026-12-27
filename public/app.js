@@ -273,7 +273,7 @@ function connected(m) {
   sendPendingShot()
 }
 function sendPendingShot() { if (pendingUp.length && connId && wsOpen) { const q = pendingUp; pendingUp = []; (async () => { for (const p of q) await (p.text ? uploadText : uploadImage)(p.file, p.via, p.retried) })() } }
-const code = createCodeMode({ $, send, status, onImage: (f, via) => addFiles([f], via), onDrag: on => showDropHint(on) })
+const code = createCodeMode({ $, send, status, onImage: (f, via) => addFiles([f], via), onDrag: on => showDropHint(on), connId: () => connId })
 
 // the kind of app: React, Alpine, Hotwire, Preact or Plain HTML; each keeps its own app on the server
 function setTarget(t, tell = true) {

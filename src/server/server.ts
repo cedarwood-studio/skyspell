@@ -42,6 +42,7 @@ import { Spend } from './spend.ts'
 import { log } from './log.ts'
 import { main } from './main.ts'
 import { postImage, postDemo, postFile } from './uploads.ts'
+import { getPicture } from './picture-fetch.ts'
 import { createAttachments } from './attachments.ts'
 import { createAppRecord } from './app-record.ts'
 import { createDemoRun } from './demo-run.ts'
@@ -164,6 +165,8 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
       if (url.pathname === '/api/demo' && req.method === 'POST') return postDemo(ownConn(url, g), req, res, url, g, json)
       if (req.method !== 'GET' && req.method !== 'HEAD') return json(405, { error: 'not allowed' })
       if (url.pathname === '/api/image') return getImage(res, url, g, json, req.method === 'HEAD')
+      // (opts.pictureGet: a stand-in for the picture's host, for tests; server/picture-fetch.ts)
+      if (url.pathname === '/api/picture') return getPicture(ownConn(url, g), res, url, json, req.method === 'HEAD', opts.pictureGet)
       if (url.pathname === '/api/replay-preview') return getReplayPreview(res, url, g, json, req.method === 'HEAD')
       if (url.pathname === '/api/status') {
         const keyed = (Object.values(cfg.voices) as any[]).filter(hasKey).map(v => v.provider)

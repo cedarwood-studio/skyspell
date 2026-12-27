@@ -58,7 +58,7 @@ type PageTimes = { compile_ms?: number, paint_ms?: number, refresh?: string }
 // the page's report of a final render (server.ts), and what push resolves with
 type Rendered = { n: number, ok: boolean, error?: AppError | null, empty?: boolean, t?: PageTimes }
 type Report = Rendered & { roundtrip_ms?: number, unconfirmed?: true }
-type Picture = { id: string, ok: boolean, reason?: string, data?: string, w?: number, h?: number, mode?: string, notes?: string[] }
+type Picture = { id: string, ok: boolean, reason?: string, data?: string, w?: number, h?: number, mode?: string, notes?: string[], missing?: unknown, missing_n?: unknown }
 type Pulsed = { id: string, ok: boolean, label: string }
 // a part the user pointed at (or the pointer rested on), and what the prompt reads of one
 type Pointed = { line?: number | null, html?: string, label?: string }
@@ -292,7 +292,7 @@ export class TargetSession {
   declare source: string; declare history: string[]; declare future: { source: string, instruction: string | undefined }[]; declare instructions: (string | undefined)[]
   declare log: LogEntry[]; declare points: Point[]; declare hovered?: Point | null; declare lastError: string | null; declare shownN: number; declare dirty: boolean
   declare n: number; declare waiting: Map<number, (m: Rendered) => void>; declare cache: TargetCache; declare answerSources: Set<string>; declare live: string | null
-  declare blank: boolean | null; declare outline: FrameOutline | null; declare outWait: Map<string, (m: FrameOutline) => void>; declare early?: Map<string, FrameOutline>
+  declare blank: boolean | null; declare outline: FrameOutline | null; declare picUrls: Set<string>; declare outWait: Map<string, (m: FrameOutline) => void>; declare early?: Map<string, FrameOutline>
   declare lookN: number; declare picWait?: Map<string, (m: Picture) => void>; declare pulseWait?: Map<string, (m: Pulsed) => void>
 
   declare _ladder?: Ladder; declare ac: AbortController | null; declare cancelled: string | null; declare current: Current | null; declare accepted: Accepted | null
@@ -318,16 +318,19 @@ export class TargetSession {
     this.live = null           // the last version pushed to the page (patch targets send patches from it)
     this.blank = null          // whether the app showed nothing after its last final render (null: not known)
     this.outline = null        // what the app shows (frame-outline.js), from the latest final render or look
+    this.picUrls = new Set()   // the https pictures the app showed in that outline: the only ones /api/picture fetches (server/picture-fetch.ts)
     this.outWait = new Map()   // 'n:<render>' | 'id:<look>' -> resolve
     this.lookN = 0
   }
   // an outline from the frame: after a final render (n) or for a look (id)
-  outlined(m: FrameOutline) {
-    this.outline = m
+  outlined(m: FrameOutline & { pics?: string[] }) {
+    const { pics, ...o } = m
+    this.outline = o
+    if (pics) this.picUrls = new Set(pics)
     const k = m.id ? `id:${m.id}` : m.settled ? `s:${m.n}` : `n:${m.n}`
     const w = this.outWait.get(k)
-    if (w) { this.outWait.delete(k); w(m) }
-    else { const early = (this.early ||= new Map<string, FrameOutline>()); early.set(k, m); if (early.size > 8) { const [oldest] = early.keys(); early.delete(oldest) } }
+    if (w) { this.outWait.delete(k); w(o) }
+    else { const early = (this.early ||= new Map<string, FrameOutline>()); early.set(k, o); if (early.size > 8) { const [oldest] = early.keys(); early.delete(oldest) } }
   }
   // (after a change the frame waits up to 2.5 s for pictures still loading); outline_wait_ms (deps) caps the wait,
   // for tests whose stand-in page sends no outline
@@ -1113,9 +1116,9 @@ const screen = (o: { text?: string } | null | undefined) => (o?.text ? `\n${fenc
 const CANVAS_RECHECK_MS = [500, 1000]
 // what a change inside a canvas did, as far as the canvas's signature before and after can tell (pipeline/check.ts canvasChange)
 const CANVAS_SAID = {
-  changed: ' The change is inside a canvas: its drawing changed on screen (call look with a picture to see how).',
+  changed: ' The change is inside a canvas: its drawing changed on screen (call look to see how).',
   same: ' The change is inside a canvas, and the canvas looks the same as before: it may not have taken effect, or it may show only after an interaction.',
-  animated: ' The change is inside an animated canvas, which changes by itself, so whether the change shows could not be confirmed (call look with a picture to see it).',
+  animated: ' The change is inside an animated canvas, which changes by itself, so whether the change shows could not be confirmed (call look to see it).',
   unknown: ' The change is inside a canvas, which the outline cannot read, so it was applied but could not be confirmed on screen.',
 }
 const BLANK = { kind: 'blank', message: 'the app shows nothing now; everything that was on screen is gone' }

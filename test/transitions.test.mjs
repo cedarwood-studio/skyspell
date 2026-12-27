@@ -392,7 +392,7 @@ test('a picture look across a reopen: told once, never resent, and later looks a
       await until(() => results(fresh).length === 2, 4000, 'the third look')
       assert.doesNotMatch(results(fresh)[0], /No picture/)
       assert.doesNotMatch(results(fresh)[1], /No picture/)
-      assert.equal(images(), prov === 'openai' ? 2 : 0, 'the two pictures after the reopen went to the fresh connection')
+      assert.equal(images(), 2, 'the two pictures after the reopen went to the fresh connection')
       // a new Talk on the same page: served too
       P.ws.send(JSON.stringify({ type: 'stop' })); await P.wait(m => m.type === 'live.closed', 8000)
       P.ws.send(JSON.stringify({ type: 'start', driver: prov }))
@@ -508,10 +508,10 @@ test('pictures are never refused for count; in direct mode the voice moves to a 
   } finally { host.close() }
 })
 
-test('vision mode (Gemini by default) never renews for pictures: they do not enter the voice conversation', async () => {
+test('vision mode never renews for pictures: they do not enter the voice conversation', async () => {
   const host = await fakeHost(rec => (Array.isArray(rec.user) ? { text: 'A red star.' } : builder(rec)))
   const V = await vendors()
-  const S = await start(host, { voice_default: 'google', voices: { google: { url: V.url, api_key_env: 'SKYSPELL_SHOT_KEY' } } })
+  const S = await start(host, { voice_default: 'google', voices: { google: { url: V.url, api_key_env: 'SKYSPELL_SHOT_KEY', look_picture: 'vision' } } })
   const P = await page(S, { captureMs: 5 })
   try {
     P.ws.send(JSON.stringify({ type: 'start', driver: 'google' }))

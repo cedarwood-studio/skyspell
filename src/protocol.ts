@@ -45,8 +45,8 @@ export type PageMessage =
   | { type: 'code.painted', n: number }
   | { type: 'code.rendered', n: number, ok: boolean, error?: Err | null, empty?: boolean, t?: { compile_ms?: number, paint_ms?: number, refresh?: string } }
   | { type: 'code.error', error: Err, count?: number, repeat?: boolean, n?: number, stale?: true }
-  | { type: 'code.outline', n?: number, settled?: true, answer?: string, id?: string, text: string, vis: string, vis2?: string, win?: string, count: number, errors: { message: string, count: number, kind: string }[], fails?: { kind: string, url: string }[], requests?: { method: string, url: string, status: number }[], sig?: { d: string, parts: string, h: string, animated: boolean } }
-  | { type: 'code.picture', id: string, ok: boolean, reason?: string, mime?: 'image/jpeg', data?: string, w?: number, h?: number, mode?: 'canvases' | 'page', notes?: string[], ms?: number }
+  | { type: 'code.outline', n?: number, settled?: true, answer?: string, id?: string, text: string, vis: string, vis2?: string, win?: string, count: number, errors: { message: string, count: number, kind: string }[], fails?: { kind: string, url: string }[], requests?: { method: string, url: string, status: number }[], sig?: { d: string, parts: string, h: string, animated: boolean }, pics?: string[] }
+  | { type: 'code.picture', id: string, ok: boolean, reason?: string, mime?: 'image/jpeg', data?: string, w?: number, h?: number, mode?: 'canvases' | 'page', notes?: string[], ms?: number, missing?: string[], missing_n?: number }
   | { type: 'code.pulsed', id: string, ok: boolean, label: string, src?: string }
   | { type: 'hovered', point: HoverPoint }
   | { type: 'pointed', points: Point[], labels: string[] }

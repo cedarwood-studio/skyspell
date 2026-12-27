@@ -328,7 +328,27 @@ export function isPublic(ip: string): boolean {
     const x = ip.toLowerCase()
     const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(x)
     if (mapped) return isPublic(mapped[1])
+    // an IPv4 address carried inside an IPv6 one, in any spelling (::ffff:7f00:1, ::127.0.0.1, NAT64 64:ff9b::, 6to4 2002::):
+    // judged as that IPv4 address
+    const g = groups6(x)
+    if (!g) return false
+    const v4 = (hi: number, lo: number) => `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`
+    if (g.slice(0, 5).every(n => n === 0) && (g[5] === 0xffff || (g[5] === 0 && (g[6] !== 0 || g[7] > 1)))) return isPublic(v4(g[6], g[7]))
+    if (g[0] === 0x64 && g[1] === 0xff9b && g.slice(2, 6).every(n => n === 0)) return isPublic(v4(g[6], g[7]))
+    if (g[0] === 0x2002) return isPublic(v4(g[1], g[2]))
     return !(x === '::' || x === '::1' || x.startsWith('fc') || x.startsWith('fd') || /^fe[89ab]/.test(x) || x.startsWith('ff') || x.startsWith('2001:db8'))
   }
   return false
+}
+// an IPv6 address as its eight 16-bit groups (a dotted IPv4 tail becomes the last two), or null
+function groups6(x: string): number[] | null {
+  let s = x.replace(/%.*$/, '')
+  const tail = /(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(s)
+  if (tail) { const [a, b, c, d] = tail.slice(1).map(Number); s = s.slice(0, tail.index) + `${((a << 8) | b).toString(16)}:${((c << 8) | d).toString(16)}` }
+  const [head, rest] = s.split('::')
+  const h = head ? head.split(':') : [], r = rest != null && rest !== '' ? rest.split(':') : []
+  const fill = s.includes('::') ? 8 - h.length - r.length : 0
+  const all = [...h, ...Array(Math.max(0, fill)).fill('0'), ...r]
+  if (all.length !== 8 || all.some(p => !/^[0-9a-f]{1,4}$/.test(p))) return null
+  return all.map(p => parseInt(p, 16))
 }

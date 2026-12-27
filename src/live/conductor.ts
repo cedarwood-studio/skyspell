@@ -1,5 +1,5 @@
 // The text conductor: with the voice off, it plays the voice model's part for typed words. It reads each typed turn,
-// chooses among the same tools (quick_edit, build, think, look with or without a picture, undo, redo, new, approve,
+// chooses among the same tools (quick_edit, build, think, look (a screenshot with the outline), undo, redo, new, approve,
 // point, change_of_mind; build reaches the background team through the router, as the voice model's does), answers
 // questions without changing anything, asks when a request is unclear, and says what a result says, in text shown
 // in the conversation strip (no speech). Same instructions as the voice models (TOOL_POLICY, with the speech rules

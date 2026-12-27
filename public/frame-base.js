@@ -10,7 +10,8 @@
 //        {lu:'beat'} four times a second (the page's watchdog)  {lu:'layout', text} measured layout facts for the edit model
 //        {lu:'outline', n | id, text, vis, count, errors} what is on screen (frame-outline.js), after each final render
 //        and on {lu:'outline', id} from the page; with sig, a small signature of the app's canvases (see canvasSig)
-//   in:  {lu:'capture', id}  a picture of what the app shows; out: {lu:'captured', id, ok, image (a JPEG Blob), w, h, mode, notes} or {ok: false, reason}
+//   in:  {lu:'capture', id}  a picture of what the app shows; out: {lu:'captured', id, ok, image (a JPEG Blob), w, h, mode, notes, missing} or {ok: false, reason}
+//        while it is drawn, a picture another site will not let the frame read: out {lu:'fetch-picture', id, url}, in {lu:'fetched-picture', id, ok, blob}
 // A target's runtime sets SKY.target = { render(code, {n, final}) -> Promise<{ok, error, t}> } and reports render
 // errors with SKY.renderError(err). SKY.srcAttr names the attribute that maps an element back to the source: its line
 // (data-src, code targets) or its key (data-k, patch targets).
@@ -347,7 +348,7 @@
       let sig = null
       try { sig = await canvasSig() } catch {}
       const answer = answerState()
-      post({ lu: 'outline', ...tag, ...o, ...(sig ? { sig } : {}), ...(answer ? { answer } : {}) })
+      post({ lu: 'outline', ...tag, ...o, ...(sig ? { sig } : {}), ...(answer ? { answer } : {}), pics: SKY.picUrls() })
     }, delay)
   }
 
@@ -573,11 +574,17 @@
   // its computed styles into an SVG foreignObject and drawing that to a canvas, with each of the app's own canvases read
   // directly and put in its place as a picture. A WebGL canvas is read in an animation frame, after the app's own frame
   // callback has drawn it and before the browser shows it (its drawing buffer is cleared after that unless the app asked
-  // to keep it). A picture from another host cannot be copied without tainting the canvas: it is left out, and so are
-  // CSS backgrounds by URL, web fonts (the browser's fonts stand in), pseudo-elements' pictures and scroll positions
-  // inside the app. If the browser will not draw the SVG cleanly, the picture is the canvases alone, and it says so.
+  // to keep it). The SVG drawing loads nothing itself, so every picture the app shows (an img, a picture's chosen source,
+  // a CSS background, an SVG image, a video's poster before it plays) goes in as a data URL, made smaller to the size it
+  // is shown at (inlinePictures): read from the picture the app has when the browser lets it, else asked for again from
+  // its host with CORS (a host that allows it answers from the cache), else fetched by the tool's own server on this
+  // machine (the page asks /api/picture and hands the bytes here). One that none of the three can read is drawn as a
+  // labeled box and named in the result (missing), so a blank is never taken for the picture. Web fonts (the browser's
+  // fonts stand in), pseudo-elements' pictures and scroll positions inside the app are still left out. If the browser
+  // will not draw the SVG cleanly, the picture is the canvases alone, and it says so.
   // Nothing here is the app's: a failure is reported to the page as a failed capture, never as an app error.
-  const CAP = { side: 1024, bytes: 200000, ms: 4000, els: 1500 }
+  // (ms: the whole capture; pics_ms: the pictures' share of it, after which the rest are drawn as labeled boxes)
+  const CAP = { side: 1024, bytes: 200000, ms: 9000, els: 1500, load_ms: 1500, pics_ms: 5000, pic_side: 1024, pics: 60 }
   const NO_COPY = new Set(['script', 'style', 'template', 'link', 'meta', 'noscript', 'iframe', 'object', 'embed', 'title', 'head'])
   // the canvases on screen, read now: { el, rect, copy } or { el, rect, skip: why }
   function readCanvases(s) {
@@ -627,31 +634,162 @@
     return m
   }
   const SKIP_PROP = /^(transition|animation|cursor|pointer-events|will-change|user-select|-webkit-user-select|-moz-user-select|caret-color)/
-  function styleText(cs, plain, note) {
+  // pics: the inlined pictures by URL (inlinePictures), for a background; lost: called when a background picture could not be
+  // inlined (its element is then drawn as a labeled box)
+  function styleText(cs, plain, note, pics = null, lost = null) {
     const parts = []
     for (let i = 0; i < cs.length; i++) {
       const p = cs[i]
       if (SKIP_PROP.test(p)) continue
       let v = cs.getPropertyValue(p)
       if (v === plain.get(p)) continue
-      // a picture by URL is not loaded inside the drawing (and one from another host would taint it): left out
-      if (/url\(/.test(v) && !/^url\(["']?data:/.test(v.replace(/^.*?url\(/, 'url('))) { v = 'none'; note('background pictures by URL were left out') }
+      if (/url\(/.test(v) && p === 'background-image' && pics) {
+        // each layer's picture by its inlined copy; a layer whose picture could not be read is dropped
+        const layers = splitLayers(v).map(l => { const u = urlOf(l); if (!u || /^data:/.test(u)) return l; const a = absUrl(u), d = pics.get(a); if (d) return `url("${d}")`; lost?.(a); return null }).filter(Boolean)
+        v = layers.length ? layers.join(', ') : 'none'
+      }
+      // any other picture by URL (a mask, a list marker, a border image) is not loaded inside the drawing: left out
+      else if (/url\(/.test(v) && !/^url\(["']?data:/.test(v.replace(/^.*?url\(/, 'url('))) { v = 'none'; note('background pictures by URL were left out') }
       parts.push(`${p}:${v}`)
     }
     return parts.join(';')
   }
-  // a picture element as a data URL, or null when it cannot be copied (another host's picture, still loading)
-  function imageData(img) {
-    const u = String(img.currentSrc || img.src || '')
-    if (/^data:image\//.test(u)) return u
-    if (!img.complete || !img.naturalWidth) return null
-    try {
-      const c = document.createElement('canvas')
-      const r = img.getBoundingClientRect()
-      c.width = Math.max(1, Math.min(img.naturalWidth, Math.round(r.width * 2))); c.height = Math.max(1, Math.min(img.naturalHeight, Math.round(r.height * 2)))
-      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
-      return c.toDataURL('image/png')
-    } catch { return null }
+  // a background-image value's layers, split at the commas between them (not those inside a url() or a gradient)
+  function splitLayers(v) {
+    const out = []; let depth = 0, q = '', cur = ''
+    for (const ch of v) {
+      if (q) { if (ch === q) q = ''; cur += ch; continue }
+      if (ch === '"' || ch === "'") q = ch
+      else if (ch === '(') depth++
+      else if (ch === ')') depth--
+      else if (ch === ',' && !depth) { out.push(cur.trim()); cur = ''; continue }
+      cur += ch
+    }
+    if (cur.trim()) out.push(cur.trim())
+    return out
+  }
+  const urlOf = layer => { const m = /^url\(\s*(["']?)(.*?)\1\s*\)$/.exec(layer); return m ? m[2] : null }
+  const absUrl = u => { try { return new URL(u, document.baseURI).href } catch { return '' } }
+  // whether a box is in the frame's viewport (only what is there is in the picture, or named as missing from it)
+  const onScreen = r => r.width >= 1 && r.height >= 1 && r.bottom > 0 && r.right > 0 && r.top < innerHeight && r.left < innerWidth
+  // the labeled box drawn where a picture could not be captured
+  const LOST_BOX = 'box-sizing:border-box;border:2px dashed #8a8a8a;background:repeating-linear-gradient(45deg,#ececec 0 10px,#dcdcdc 10px 20px);color:#333;font:600 12px/1.2 sans-serif;align-items:center;justify-content:center;text-align:center;overflow:hidden'
+  const LOST_TEXT = 'picture not captured'
+  // ---------- the pictures the app shows, for the drawing ----------
+  // Every picture by URL that is on screen now: { url, need } (need: the largest size it is shown at, in picture pixels at
+  // scale s), with the element each one was found on. An img's chosen source (currentSrc, which covers a picture element
+  // and srcset), a CSS background's layers, an SVG image's href, a video's poster before it has a frame. Only https and
+  // blob addresses (data: ones need nothing).
+  function picSources(s = 1, visibleOnly = true) {
+    const found = new Map()
+    const add = (raw, r) => {
+      const url = absUrl(raw)
+      if (!/^(https|blob):/.test(url) || url.length > 2048) return
+      const need = Math.min(CAP.pic_side, Math.ceil(Math.max(r.width, r.height) * s))
+      const f = found.get(url)
+      if (f) f.need = Math.max(f.need, need); else if (found.size < CAP.pics) found.set(url, { url, need })
+    }
+    const seen = r => !visibleOnly || onScreen(r)
+    let n = 0
+    for (const el of document.body ? document.body.querySelectorAll('*') : []) {
+      if (++n > CAP.els) break
+      if (layer.contains(el)) continue
+      const tag = el.localName
+      const bg = getComputedStyle(el).backgroundImage
+      const hasBg = bg !== 'none' && /url\(/.test(bg)
+      if (!hasBg && tag !== 'img' && tag !== 'image' && tag !== 'video') continue
+      const r = el.getBoundingClientRect()
+      if (!seen(r)) continue
+      if (tag === 'img') add(el.currentSrc || el.src, r)
+      else if (tag === 'image') add(el.getAttribute('href') || el.getAttribute('xlink:href') || '', r)
+      else if (tag === 'video' && el.poster && el.readyState < 2) add(el.poster, r)
+      if (hasBg) for (const l of splitLayers(bg)) { const u = urlOf(l); if (u) add(u, r) }
+    }
+    return [...found.values()]
+  }
+  // the https pictures the app shows, for the outline: the tool's server fetches a picture only when it is one of these
+  SKY.picUrls = () => { try { return picSources(1, false).map(p => p.url).filter(u => u.startsWith('https:')) } catch { return [] } }
+  // pictures on screen that are still loading, waited for (a moment at most) before the drawing
+  async function picturesLoaded(ms) {
+    const end = performance.now() + ms
+    const pending = () => [...document.images].filter(i => !layer.contains(i) && !i.complete && (() => { const r = i.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.right > 0 && r.left < innerWidth })())
+    while (pending().length && performance.now() < end) await new Promise(r => setTimeout(r, 50))
+  }
+  // a picture drawn at the size it is needed (never larger than it is), as a data URL: JPEG, or PNG where it has transparency
+  function scaled(src, w, h, need) {
+    const k = Math.min(1, need / Math.max(w, h, 1))
+    const c = document.createElement('canvas')
+    c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k))
+    const x = c.getContext('2d')
+    x.drawImage(src, 0, 0, c.width, c.height)
+    let clear = false
+    const d = x.getImageData(0, 0, c.width, c.height).data   // (throws on a picture this frame may not read)
+    const step = Math.max(4, Math.floor(d.length / 4 / 2000) * 4)
+    for (let i = 3; i < d.length; i += step) if (d[i] < 255) { clear = true; break }
+    return clear ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.82)
+  }
+  const timed = (p, ms) => Promise.race([p, new Promise(res => setTimeout(() => res(null), ms))])
+  // the picture as this frame already has it: an img element whose picture the browser lets it read (its own, a blob,
+  // one its host allowed)
+  function fromElement(url, need) {
+    for (const img of document.images) {
+      if ((img.currentSrc || img.src) !== url || !img.complete || !img.naturalWidth) continue
+      try { return scaled(img, img.naturalWidth, img.naturalHeight, need) } catch { return null }
+    }
+    return null
+  }
+  // asked for again from its host with CORS (from the cache where it is there): null when the host does not allow it
+  async function fromCors(url, ms) {
+    const im = new Image()
+    im.crossOrigin = 'anonymous'; im.decoding = 'async'
+    im.src = url
+    const ok = await timed(im.decode().then(() => true, () => false), ms)
+    return ok && im.naturalWidth ? im : null
+  }
+  // fetched by the tool's own server (through the page): the bytes as a Blob, decoded here
+  let fetchN = 0
+  const fetchWait = new Map()
+  function fromServer(url, ms) {
+    const id = `F${++fetchN}`
+    return timed(new Promise(res => { fetchWait.set(id, res); post({ lu: 'fetch-picture', id, url }) }), ms)
+      .then(async b => { fetchWait.delete(id); if (!(b instanceof Blob)) return null; try { return await createImageBitmap(b) } catch { return null } })
+  }
+  // copies kept for the next capture (a look, then another, or a demonstration's pictures): by URL and size
+  const picCache = new Map()
+  // Every picture on screen as a data URL, or null for one none of the routes could read: Map url -> data URL | null
+  async function inlinePictures(s, ms) {
+    const out = new Map()
+    const list = picSources(s)
+    const end = performance.now() + ms
+    const left = () => Math.max(0, end - performance.now())
+    const keep = (p, d) => { out.set(p.url, d); if (d) { picCache.set(`${p.url} ${p.need}`, d); if (picCache.size > 80) picCache.delete(picCache.keys().next().value) } }
+    const draw = (p, src, w, h) => { try { return scaled(src, w, h, p.need) } catch { return null } }
+    const need = []
+    for (const p of list) {
+      const c = picCache.get(`${p.url} ${p.need}`)
+      if (c) { out.set(p.url, c); continue }
+      const d = fromElement(p.url, p.need)
+      if (d) keep(p, d); else need.push(p)
+    }
+    // CORS, all at once (the browser spreads them over its connections), then the server for those refused, four at a time
+    const refused = []
+    await Promise.all(need.map(async p => {
+      const im = await fromCors(p.url, Math.min(left(), 2500))
+      const d = im ? draw(p, im, im.naturalWidth, im.naturalHeight) : null
+      if (d) keep(p, d); else if (p.url.startsWith('https:')) refused.push(p); else out.set(p.url, null)
+    }))
+    const queue = [...refused]
+    await Promise.all([0, 1, 2, 3].map(async () => {
+      for (let p; (p = queue.shift());) {
+        if (left() < 50) { out.set(p.url, null); continue }
+        const bm = await fromServer(p.url, left())
+        const d = bm ? draw(p, bm, bm.width, bm.height) : null
+        bm?.close?.()
+        keep(p, d)
+      }
+    }))
+    for (const p of list) if (!out.has(p.url)) out.set(p.url, null)
+    return out
   }
   const hasBackground = cs => !!cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent' || (cs.backgroundImage && cs.backgroundImage !== 'none')
   const pseudoText = v => { const m = /^"((?:[^"\\]|\\.)*)"$/.exec(v || ''); return m ? m[1].replace(/\\(.)/g, '$1') : '' }
@@ -659,7 +797,8 @@
   // copying runs none of the app's code: not a custom element's constructor, not an onload in an SVG, and no picture
   // in it is fetched again.
   let inert = null
-  async function copyDom(snaps, note) {
+  // pics: the inlined pictures (inlinePictures); lost: the addresses of pictures that could not be drawn, filled here
+  async function copyDom(snaps, note, pics = new Map(), lost = new Set()) {
     let count = 0
     const byEl = new Map(snaps.map(s => [s.el, s]))
     const D = inert ||= document.implementation.createHTMLDocument('')
@@ -676,14 +815,31 @@
         const s = byEl.get(src)
         out = D.createElement('img')
         if (s?.copy) out.setAttribute('src', s.copy.toDataURL('image/png'))
-      } else if (tag === 'img') {
-        const d = imageData(src)
-        // (one that cannot be copied keeps its room, as an empty box)
-        out = D.createElement(d ? 'img' : 'span')
-        if (d) { out.setAttribute('src', d); out.setAttribute('alt', '') } else note('pictures from other sites were left out')
-        if (!d) { const r = src.getBoundingClientRect(); out.setAttribute('style', `${styleText(cs, plainStyle('img'), note)};display:${cs.display === 'inline' ? 'inline-block' : cs.display};width:${r.width}px;height:${r.height}px`); return out }
+      } else if (tag === 'img' || (tag === 'video' && src.poster && src.readyState < 2)) {
+        // (a video before its first frame shows its poster: drawn as a picture in its place)
+        const u = absUrl(tag === 'img' ? src.currentSrc || src.src : src.poster)
+        const d = /^data:image\//.test(u) ? u : pics.get(u) || null
+        if (!d) {
+          // one that could not be read keeps its room, as a labeled box, and is named in the result
+          const r = src.getBoundingClientRect()
+          if (u && onScreen(r)) lost.add(u)
+          out = D.createElement('span')
+          out.textContent = r.width >= 60 && r.height >= 24 ? LOST_TEXT : ''
+          out.setAttribute('style', `${styleText(cs, plainStyle('img'), note)};display:${cs.display === 'inline' ? 'inline-flex' : 'flex'};width:${r.width}px;height:${r.height}px;${LOST_BOX}`)
+          return out
+        }
+        out = D.createElement('img')
+        out.setAttribute('src', d); out.setAttribute('alt', '')
+        if (tag === 'video') { out.setAttribute('style', `${styleText(cs, plainStyle('video'), note)};object-fit:${cs.objectFit === 'fill' ? 'contain' : cs.objectFit}`); return out }
       } else if (src instanceof SVGElement) {
         out = D.importNode(src, true)
+        // an SVG's pictures by URL, inlined like the rest (one that could not be read is taken out and named)
+        for (const im of out.querySelectorAll('image')) {
+          const raw = im.getAttribute('href') || im.getAttribute('xlink:href') || ''
+          if (!raw || /^data:/.test(raw)) continue
+          const u = absUrl(raw), d = pics.get(u)
+          if (d) { im.setAttribute('href', d); im.removeAttribute('xlink:href') } else { im.remove(); if (u && onScreen(src.getBoundingClientRect())) lost.add(u) }
+        }
         // an SVG's look often comes from CSS classes: its parts get their painted values
         const a = [src, ...src.querySelectorAll('*')], b = [out, ...out.querySelectorAll('*')]
         a.forEach((el, i) => { const c = getComputedStyle(el); b[i].setAttribute?.('style', ['fill', 'stroke', 'stroke-width', 'opacity', 'fill-opacity', 'stroke-opacity', 'color', 'font-size', 'font-family', 'font-weight', 'visibility', 'display'].map(p => `${p}:${c.getPropertyValue(p)}`).join(';') + (el === src ? `;width:${cs.width};height:${cs.height}` : '')) })
@@ -693,7 +849,10 @@
         as = /^[a-z][a-z0-9]*$/.test(tag) && tag !== 'body' && tag !== 'html' ? tag : 'div'
         out = D.createElement(as)
       }
-      let st = styleText(cs, plainStyle(as), note)
+      let gone = false
+      let st = styleText(cs, plainStyle(as), note, pics, u => { gone = true; if (onScreen(src.getBoundingClientRect())) lost.add(u) })
+      // a background picture that could not be read: the element is striped and outlined, so it is not taken for a plain box
+      if (gone) st += `;background-image:repeating-linear-gradient(45deg,#ececec 0 10px,#dcdcdc 10px 20px);outline:2px dashed #8a8a8a;outline-offset:-2px`
       // the body's background, when the page's own passes to the whole canvas (the root has none), is drawn once on the
       // wrapper below: left on the copy it would paint over a part that sits behind the content (a 3D background at
       // z-index -1, the commonest place for a game's scene)
@@ -734,6 +893,10 @@
     const W = innerWidth, H = innerHeight
     if (!W || !H) return { ok: false, reason: 'the app is not laid out (hidden)' }
     const s = Math.min(Math.max(1, devicePixelRatio || 1), 2, (opt.side || CAP.side) / Math.max(W, H))
+    // the pictures on screen: loaded (a moment at most), then each one made readable for the drawing
+    await picturesLoaded(CAP.load_ms)
+    const pics = await inlinePictures(s, CAP.pics_ms)
+    const lost = new Set()
     const snaps = (await inFrame(() => readCanvases(s))) || []
     for (const x of snaps) if (x.skip) note(`a canvas was left out: ${x.skip}`); else if (x.gl && x.blank) note('a WebGL canvas read as empty (a scene that is not redrawn every frame cannot be read)')
     const out = document.createElement('canvas')
@@ -743,7 +906,7 @@
     ctx.fillStyle = bg; ctx.fillRect(0, 0, out.width, out.height)
     let mode = 'page'
     try {
-      const body = await copyDom(snaps, note)
+      const body = await copyDom(snaps, note, pics, lost)
       const wrap = inert.createElement('div')
       wrap.setAttribute('style', `width:${W}px;height:${H}px;overflow:hidden;position:relative;isolation:isolate;background:${bg}`)
       const inner = inert.createElement('div')
@@ -767,7 +930,8 @@
     }
     const e = await encode(out, note, opt.bytes || CAP.bytes)
     if (!e) return { ok: false, reason: 'the picture could not be encoded small enough' }
-    return { ok: true, image: e.blob, mime: 'image/jpeg', w: e.w, h: e.h, mode, notes: [...notes].slice(0, 6), ms: Math.round(performance.now() - t0) }
+    const missing = mode === 'page' ? [...lost] : []
+    return { ok: true, image: e.blob, mime: 'image/jpeg', w: e.w, h: e.h, mode, notes: [...notes].slice(0, 6), ...(missing.length ? { missing: missing.slice(0, 10), missing_n: missing.length } : {}), pictures: pics.size, ms: Math.round(performance.now() - t0) }
   }
   let capturing = Promise.resolve()
   // one picture at a time; time-boxed; whatever happens, a result and never an app error
@@ -862,6 +1026,7 @@
     else if (m.lu === 'working') setWorking(!!m.on)
     else if (m.lu === 'outline' && typeof m.id === 'string') sendOutline({ id: m.id.slice(0, 20) }, 0)
     else if (m.lu === 'capture' && typeof m.id === 'string') captureFor(m.id.slice(0, 20))
+    else if (m.lu === 'fetched-picture' && typeof m.id === 'string') { const w = fetchWait.get(m.id); if (w) { fetchWait.delete(m.id); w(m.ok && m.blob instanceof Blob ? m.blob : null) } }
   })
   addEventListener('DOMContentLoaded', () => post({ lu: 'ready' }))
 })()

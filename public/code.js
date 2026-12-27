@@ -10,7 +10,8 @@ import * as preact from './targets/preact.js'
 import * as plain from './targets/plain.js'
 const PAGE_STEPS = { react, alpine, hotwire, preact, plain }
 
-export function createCodeMode({ $, send, status, onImage = () => {}, onDrag = () => {} }) {
+// connId: the page's connection id, for the picture route (a look's screenshot, fetchPicture)
+export function createCodeMode({ $, send, status, onImage = () => {}, onDrag = () => {}, connId = () => '' }) {
   const box = $('canvas')
   let frame = null, ready = false, frameV = '', mounted = false, pointMode = 'auto'
   let target = 'react'
@@ -48,11 +49,13 @@ export function createCodeMode({ $, send, status, onImage = () => {}, onDrag = (
     if (m.lu === 'outline') {
       const errors = Array.isArray(m.errors) ? m.errors.slice(0, 5).map(e => ({ message: str(e?.message, 300), count: num(e?.count) || 1, kind: str(e?.kind, 20) })) : []
       const sig = m.sig && typeof m.sig === 'object' ? { d: str(m.sig.d, 16400), parts: str(m.sig.parts, 40), h: str(m.sig.h, 40), animated: !!m.sig.animated } : null
-      send({ type: 'code.outline', ...(Number.isInteger(m.n) ? { n: m.n } : {}), ...(m.settled ? { settled: true } : {}), ...(typeof m.answer === 'string' ? { answer: str(m.answer, 12) } : {}), ...(typeof m.id === 'string' ? { id: str(m.id, 20) } : {}), text: str(m.text, 1600), vis: str(m.vis, 20), vis2: str(m.vis2, 20), win: str(m.win, 20), count: num(m.count) || 0, errors, fails: Array.isArray(m.fails) ? m.fails.slice(0, 5).map(f => ({ kind: str(f?.kind, 20), url: str(f?.url, 300) })) : [], requests: Array.isArray(m.requests) ? m.requests.slice(-5).map(r => ({ method: str(r?.method, 10), url: str(r?.url, 300), status: num(r?.status) || 0 })) : [], ...(sig ? { sig } : {}) })
+      send({ type: 'code.outline', ...(Number.isInteger(m.n) ? { n: m.n } : {}), ...(m.settled ? { settled: true } : {}), ...(typeof m.answer === 'string' ? { answer: str(m.answer, 12) } : {}), ...(typeof m.id === 'string' ? { id: str(m.id, 20) } : {}), text: str(m.text, 1600), vis: str(m.vis, 20), vis2: str(m.vis2, 20), win: str(m.win, 20), count: num(m.count) || 0, errors, fails: Array.isArray(m.fails) ? m.fails.slice(0, 5).map(f => ({ kind: str(f?.kind, 20), url: str(f?.url, 300) })) : [], requests: Array.isArray(m.requests) ? m.requests.slice(-5).map(r => ({ method: str(r?.method, 10), url: str(r?.url, 300), status: num(r?.status) || 0 })) : [], ...(sig ? { sig } : {}), ...(Array.isArray(m.pics) ? { pics: m.pics.slice(0, 60).filter(u => typeof u === 'string' && u.length <= 2048) } : {}) })
       return
     }
     // a picture of the app for the voice model's look: passed on to the server as it is (a JPEG, bounded), never shown here
     if (m.lu === 'captured' && typeof m.id === 'string') { sendPicture(m); return }
+    // a picture the app shows that its host will not let the frame read, for the screenshot: fetched by the tool's server
+    if (m.lu === 'fetch-picture' && typeof m.id === 'string') { fetchPicture(str(m.id, 20), m.url); return }
     // what the frame took while a demonstration ran (frame-demo.js): kept in the page for demo.js, never shown or sent from here
     if (m.lu === 'demo-result') { demoGot?.(m); return }
     if (m.lu === 'ready') { ready = true; post({ lu: 'pointmode', mode: pointMode }); if (queued) { post(queued); queued = null } }
@@ -91,8 +94,29 @@ export function createCodeMode({ $, send, status, onImage = () => {}, onDrag = (
       const bytes = new Uint8Array(await m.image.arrayBuffer())
       let bin = ''
       for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
-      send({ ...base, ok: true, mime: 'image/jpeg', data: btoa(bin), w: num(m.w), h: num(m.h), mode: m.mode === 'canvases' ? 'canvases' : 'page', notes: Array.isArray(m.notes) ? m.notes.slice(0, 6).map(x => str(x, 200)) : [], ms: num(m.ms) })
+      send({ ...base, ok: true, mime: 'image/jpeg', data: btoa(bin), w: num(m.w), h: num(m.h), mode: m.mode === 'canvases' ? 'canvases' : 'page', notes: Array.isArray(m.notes) ? m.notes.slice(0, 6).map(x => str(x, 200)) : [], ms: num(m.ms),
+        ...(Array.isArray(m.missing) && m.missing.length ? { missing: m.missing.slice(0, 10).map(x => str(x, 300)), missing_n: num(m.missing_n) || m.missing.length } : {}) })
     } catch { send({ ...base, ok: false, reason: 'the picture could not be read' }) }
+  }
+  // The tool's server fetches a picture the app shows (GET /api/picture, which takes only an https address the app's
+  // latest outline listed) and the bytes go back to the frame as a Blob, never shown here. A few at a time.
+  const PICTURE_FETCH_MAX = 8 * 1024 * 1024
+  let fetching = 0
+  const fetchQueue = []
+  function fetchPicture(id, url) {
+    const back = blob => post({ lu: 'fetched-picture', id, ok: !!blob, ...(blob ? { blob } : {}) })
+    if (typeof url !== 'string' || url.length > 2048 || !url.startsWith('https://') || !connId()) return back(null)
+    fetchQueue.push({ url, back })
+    pump()
+  }
+  function pump() {
+    while (fetching < 4 && fetchQueue.length) {
+      const { url, back } = fetchQueue.shift()
+      fetching++
+      fetch(`api/picture?c=${encodeURIComponent(connId())}&u=${encodeURIComponent(url)}`, { credentials: 'same-origin' })
+        .then(async r => { const b = r.ok ? await r.blob() : null; back(b && b.size <= PICTURE_FETCH_MAX && /^image\//.test(b.type) ? b : null) }, () => back(null))
+        .finally(() => { fetching--; pump() })
+    }
   }
   const str = (v, n) => String(v ?? '').slice(0, n)
   const num = v => (typeof v === 'number' && isFinite(v) ? Math.round(v) : undefined)

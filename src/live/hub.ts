@@ -62,10 +62,9 @@ export const TOOLS = [
   { name: 'new', description: 'Clear the app to a blank start. Only when the user asks for a blank slate, to start over from nothing, or to clear everything. Undo brings the app back.', parameters: { type: 'object', properties: {} } },
   { name: 'approve', description: 'Save what is on screen now, with its change log, as approved.',
     parameters: { type: 'object', properties: { note: { type: 'string', description: 'anything the user said about the approval' } } } },
-  { name: 'look', description: 'Get an outline of what is on screen right now: headings, visible text, controls and their state, lists, charts, and any errors the app has thrown. Use it when the user asks what is there, whether something worked, or why something fails. Set picture to also see a picture of the screen, only when the outline cannot answer: how something looks (colours, shapes, layout), what a canvas, game or 3D scene draws, or to confirm a change to the look that the outline cannot show. Not on every look.',
+  { name: 'look', description: 'See what the screen actually shows right now: a screenshot of the app, with an outline of it as text beside it (headings, visible text, controls and their state, lists, charts, and any errors the app has thrown). Use it when the user asks what is there, how something looks, whether something worked, or why something fails.',
     parameters: { type: 'object', properties: {
-      picture: { type: 'boolean', description: 'true to see a picture of the app as well; slower, and limited per session' },
-      question: { type: 'string', description: 'with picture: what you want to know from it, such as "what colour is the star now?"' } } } },
+      question: { type: 'string', description: 'optional: what you want to know from the screen, such as "what colour is the star now?"' } } } },
   { name: 'set_conventions', description: 'The user asked for other units or another clock from now on ("use Celsius", "metric please", "give me 24-hour time", or back to the default). It is kept for every later session and the next change to the app. Only units and the clock.',
     parameters: { type: 'object', properties: {
       units: { type: 'string', enum: ['us', 'metric', 'default'], description: 'us: Fahrenheit, miles, pounds; metric: Celsius, kilometers, kilograms; default: what their browser\'s settings imply' },
