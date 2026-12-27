@@ -43,7 +43,7 @@ type Tool = (call: ExecCall) => ExecResult | Promise<ExecResult>
 // ctx: the connection object C, the per-process cfg, spend, readKey, nameApps and approveCode; the connection's hub, team,
 // teamPort, thinker, routing, activity, the landings waiting, the demonstrations' changes (demoRuns), the words asked
 // (asked) and its helpers. It owns the look tool's pictures and the ladder's held options (escalations, escalateN).
-export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow, setConventions }: {
+export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow, setConventions, today }: {
   C: Conn, cfg: LoadedConfig, spend: Spend, readKey: typeof ReadKey, nameApps: () => void,
   approveCode: (code: TargetSession, note: unknown, savedId?: string | null) => ExecResult,
   hub: Hub, team: Team, teamPort: TeamPort, thinker: ThinkPort, routing: ReturnType<typeof createRouting>, activity: Activity,
@@ -52,6 +52,8 @@ export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub
   report: (text: string) => void, log: (text: string) => void, keep: (note?: string) => void, dropImage: (id: string | null) => void,
   dropFiles: (id: string | null) => void, voiceOn: () => boolean, workNow: () => string,
   setConventions: (change: { units?: unknown, clock?: unknown }) => Prefs,
+  // the user's date (YYYY-MM-DD in their time zone, src/locale.ts)
+  today?: () => string,
 }) {
   // the look tool's pictures of the app (pipeline/picture.ts)
   const pictures = new PictureLook({ cfg, spend, readKey, activity })
@@ -117,7 +119,7 @@ export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub
       let researchedTried = false, kept: Researched | undefined
       const researched = async () => {
         researchedTried = true
-        const out = await researchedAnswer({ instruction: a.instruction as string, context: (a.facts as string | undefined) || '', talk: C.talk.slice(-TALK_MAX), thinker,
+        const out = await researchedAnswer({ today: today?.(), instruction: a.instruction as string, context: (a.facts as string | undefined) || '', talk: C.talk.slice(-TALK_MAX), thinker,
           note: text => toPage({ type: 'code.note', text, progress: true }),
           edit: present => { kept = present.researched; tries++; return app().edit(a.instruction as string, { ...opts, tool: 'build', present }) } })
         return out

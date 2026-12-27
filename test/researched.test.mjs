@@ -115,3 +115,11 @@ test('a lookup that finds nothing builds nothing from it: one last try without a
     assert.ok(r.summary)
   } finally { T.close() }
 })
+
+test('an answer that names no date of its own is dated with the user\'s day, not the server\'s', async () => {
+  const { researchedAnswer } = await import('../src/pipeline/researched.ts')
+  let got = null
+  const thinker = { ask: async () => ({ ok: true, summary: '', detail: { think: { answer: 'High 61 F, low 48 F.\nSources: Open-Meteo' } } }) }
+  await researchedAnswer({ instruction: 'weather', thinker, note() {}, today: '1999-01-02', edit: async present => { got = present.researched; return { ok: true, summary: 'shown' } } })
+  assert.equal(got.asOf, '1999-01-02')
+})

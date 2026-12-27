@@ -442,7 +442,7 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
     const { startDriver, voiceOn, driverAway, voiceBack } = createDrivers({ C, cfg, spend, readKey, sessionsDir, scenariosDir: SCENARIOS, scenarioNames, nameApps, hub, team, thinker, stubs, landing, toPage, log, call, setTarget, endText, resumeFor, conventions: conventionsNow, lead, replyWords, talkLine, remember })
 
     // ---------- the tool executor behind the hub (tools.ts; withNotice above is in front of it) ----------
-    const { exec } = createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow, setConventions: change => prefs.set(change) })
+    const { exec } = createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow, setConventions: change => prefs.set(change), today: () => userConventions(C.userLocale, prefs.get()).iso })
     // a stop or a switch of mode or kind of app: what was asked before it does not land after it
     function dropInFlight(reason: string) {
       hub.cancel(reason)

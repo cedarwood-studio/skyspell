@@ -43,12 +43,13 @@ export function researchedBlock(r: Researched) {
 
 // Research, then build. edit(present) builds with the researched data; note(text) tells the page what is happening.
 // Never throws; a lookup that fails is a failed answer (nothing shown), said in the build result's own words.
-export async function researchedAnswer({ instruction, context = '', talk = '', thinker, edit, note }:
-  { instruction: string, context?: string, talk?: string, thinker: Think, edit: (present: { facts: string, followUp: false, researched: Researched }) => Promise<{ ok: boolean, summary: string, detail?: Record<string, unknown> }>, note: (text: string) => void }) {
+// (today: the user's date, src/locale.ts, for an answer that names no date of its own)
+export async function researchedAnswer({ instruction, context = '', talk = '', thinker, edit, note, today }:
+  { instruction: string, context?: string, talk?: string, today?: string, thinker: Think, edit: (present: { facts: string, followUp: false, researched: Researched }) => Promise<{ ok: boolean, summary: string, detail?: Record<string, unknown> }>, note: (text: string) => void }) {
   note('Looking that up on the web first.')
   const t = await thinker.ask({ question: researchQuestion(instruction), context, talk, purpose: 'facts' })
   const answer = t.ok ? String(t.detail?.think?.answer || '') : ''
   if (!answer.trim()) return { ok: false, summary: `Nothing shown: the lookup for it did not work (${String(t.detail?.think?.why || t.summary).split('\n')[0].slice(0, 160)}).`, detail: { failed: 'present', researched: false } }
-  const r = await edit({ facts: '', followUp: false, researched: parseResearched(answer) })
+  const r = await edit({ facts: '', followUp: false, researched: parseResearched(answer, today) })
   return { ...r, detail: { ...(r.detail || {}), researched: true } }
 }
