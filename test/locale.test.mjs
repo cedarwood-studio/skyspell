@@ -211,3 +211,21 @@ test('a voice session renewed on the same connection is told the current date an
     assert.deepEqual(notes, [['Now: CONV-AFTER-MIDNIGHT', true]], V.name)
   }
 })
+
+test('the background agents and the built-in thinking tool get the user\'s conventions, not the server\'s date', async () => {
+  const { teamPrompt } = await import('../src/agents/team.ts')
+  const { builtinTeamPrompt } = await import('../src/agents/builtin-team.ts')
+  const { thinkSystem } = await import('../src/agents/builtin-think.ts')
+  const line = conventionsLine(conv('America/Los_Angeles', 'en-US'))
+  const base = { brief: 'b', file: 'App.jsx', rules: 'RULES' }
+  for (const p of [teamPrompt({ ...base, conventions: line }), builtinTeamPrompt({ ...base, image: false, web: true, notes: false, session: [], conventions: line })]) {
+    assert.ok(p.indexOf(line) > 0 && p.indexOf(line) < p.indexOf('RULES'), 'before the rules of the file')
+    assert.match(p, /uses them\.\n\nThe rules of the file:/)
+  }
+  assert.doesNotMatch(teamPrompt(base), /The user's conventions/, 'none given, none said')
+  const sys = thinkSystem(line, true)
+  assert.ok(sys.includes(`${line} Give dates, times and measures in them.`)); assert.doesNotMatch(sys, /Today is \d/)
+  assert.match(thinkSystem('2026-12-27', true), /Today is 2026-12-27\./)
+  const t = thinkPrompt({ question: 'q', conventions: '', nonce: 'n0nce' })
+  assert.doesNotMatch(t, /^ Give dates/m, 'no dangling sentence when the system prompt carries the line')
+})
