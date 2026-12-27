@@ -86,7 +86,7 @@ case "$mode" in
     browser_lock; capped node --test test/smoke.test.mjs; rc=$? ;;
   full)
     playwright; need_browsers $(printf %s "${SKYSPELL_BROWSERS:-firefox,chromium}" | tr ',' ' '); wait_for_room
-    browser_lock; capped node --test test/browser.test.mjs test/stuck-loops.test.mjs test/capture.test.mjs test/share-browser.test.mjs test/share-network-browser.test.mjs test/share-guard-browser.test.mjs test/toolbar-browser.test.mjs test/replay-browser.test.mjs test/demo-browser.test.mjs test/toast-browser.test.mjs test/present-browser.test.mjs test/work-peek-browser.test.mjs test/local-browser.test.mjs test/page-browser.test.mjs; rc=$?
+    browser_lock; capped node --test test/browser.test.mjs test/stuck-loops.test.mjs test/capture.test.mjs test/share-browser.test.mjs test/share-network-browser.test.mjs test/share-guard-browser.test.mjs test/toolbar-browser.test.mjs test/replay-browser.test.mjs test/demo-browser.test.mjs test/toast-browser.test.mjs test/present-browser.test.mjs test/work-peek-browser.test.mjs test/local-browser.test.mjs test/page-browser.test.mjs test/pwa-browser.test.mjs; rc=$?
     # the video half of "Show the problem" shares a real window: it needs a display (xvfb-run), and is skipped without one
     if [ "$rc" -eq 0 ]; then
       if command -v xvfb-run >/dev/null 2>&1; then SKYSPELL_HEADED=1 capped xvfb-run -a -s "-screen 0 1600x1000x24" node --test test/demo-video-browser.test.mjs; rc=$?

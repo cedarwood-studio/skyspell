@@ -1,7 +1,7 @@
 // Installing the page as an app: the manifest and icons the server hands out (also behind the launch cookie and the login
 // gate), that every address in them is relative so the same files work at the root and under a sub-path, the policy that
 // lets them load and nothing more, and the worker: it answers a page load that failed and nothing else. No browser; the
-// installability check in a real browser is in page-browser.test.mjs.
+// installability check in a real browser is in pwa-browser.test.mjs.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
@@ -43,7 +43,9 @@ test('the manifest and its icons: served with the right types, named by the page
     assert.equal(r.status, 200); assert.equal(r.headers['content-type'], 'application/manifest+json'); assert.equal(r.headers['cache-control'], 'no-store')
     assert.equal((await get(S, '/manifest.webmanifest', {}, 'HEAD')).status, 200)
     const m = JSON.parse(r.text())
-    assert.equal(m.name, 'Skyspell'); assert.ok(m.short_name); assert.ok(m.description); assert.equal(m.display, 'standalone'); assert.equal(m.id, 'skyspell')
+    assert.equal(m.name, 'Skyspell'); assert.ok(m.short_name); assert.ok(m.description); assert.equal(m.display, 'standalone')
+    // no id: the browser takes the start address, so copies under two sub-paths of one host are two apps
+    assert.equal('id' in m, false)
     assert.match(m.theme_color, /^#[0-9a-f]{6}$/); assert.match(m.background_color, /^#[0-9a-f]{6}$/)
     const html = read('index.html')
     assert.match(html, /<link rel="manifest" href="manifest\.webmanifest" crossorigin="use-credentials">/)
@@ -103,9 +105,9 @@ test('behind the login gate: the same files load for a signed-in login and are r
 })
 
 // the worker in a stand-in global scope; each call of `fetch` is the network
-function loadWorker({ network }) {
+function loadWorker({ network, scope = 'http://localhost:8793/' }) {
   const on = {}, calls = []
-  const self = { addEventListener: (t, f) => { on[t] = f }, skipWaiting: () => { calls.push('skipWaiting') }, clients: { claim: () => { calls.push('claim'); return Promise.resolve() } } }
+  const self = { addEventListener: (t, f) => { on[t] = f }, skipWaiting: () => { calls.push('skipWaiting') }, clients: { claim: () => { calls.push('claim'); return Promise.resolve() } }, registration: { scope } }
   const sandbox = { self, Response, fetch: network, URL }
   vm.runInNewContext(read('sw.js'), sandbox)
   const ask = req => { let answered; const e = { request: req, respondWith: p => { answered = p }, waitUntil: p => p }; on.fetch(e); return answered }
@@ -113,25 +115,35 @@ function loadWorker({ network }) {
 }
 const req = (o = {}) => ({ method: 'GET', mode: 'navigate', destination: 'document', url: 'http://localhost:8793/', ...o })
 
-test('the worker answers a page load only when the network failed, and touches nothing else', async () => {
-  const seen = []
-  const W = loadWorker({ network: async r => { seen.push(r); if (r.fail) throw new TypeError('network error'); return new Response('live page', { status: r.status || 200 }) } })
-  // not a top-level page load: no respondWith at all, so the browser does its own thing
-  for (const o of [{ mode: 'cors', destination: '' }, { mode: 'same-origin', destination: 'script' }, { mode: 'navigate', destination: 'iframe' }, { mode: 'navigate', destination: 'frame' },
-    { mode: 'websocket' }, { mode: 'no-cors', destination: 'image' }, { method: 'POST' }, { method: 'POST', mode: 'cors', destination: '' }, { mode: 'cors', destination: '', url: 'http://localhost:8793/api/status' },
-    { mode: 'navigate', destination: 'iframe', url: 'http://localhost:8793/frame.html?target=react' }, { mode: 'navigate', destination: 'document', method: 'HEAD' }]) {
-    assert.equal(W.ask(req(o)), undefined, JSON.stringify(o))
-  }
-  assert.equal(seen.length, 0, 'nothing was fetched by the worker for those')
-  // a page load that works is the live answer, whatever its status
-  for (const status of [200, 302, 401, 403, 404, 500, 502]) { const r = await W.ask(req({ status })); assert.equal(r.status, status); assert.equal(await r.text(), 'live page') }
-  // a page load that failed gets the note
-  const r = await W.ask(req({ fail: true }))
-  assert.equal(r.status, 503); assert.match(r.headers.get('content-type'), /^text\/html/); assert.equal(r.headers.get('cache-control'), 'no-store')
-  const body = await r.text()
-  assert.match(body, /Skyspell is not running/); assert.match(body, /npx skyspell-app/)
-  assert.doesNotMatch(body, /<script|https?:\/\//, 'the note loads and runs nothing')
-})
+for (const scope of ['http://localhost:8793/', 'https://host.example/rc/']) {
+  test(`the worker answers a load of the page only when it could not be reached, and touches nothing else (scope ${scope})`, async () => {
+    const seen = []
+    const W = loadWorker({ scope, network: async r => { seen.push(r); if (r.fail) throw new TypeError('network error'); return new Response('live page', { status: r.status || 200 }) } })
+    const at = p => new URL(p, scope).href
+    const page = o => req({ url: scope, ...o })
+    // not a top-level load of the page itself: no respondWith at all, so the browser does its own thing
+    for (const o of [{ mode: 'cors', destination: '' }, { mode: 'same-origin', destination: 'script' }, { mode: 'navigate', destination: 'iframe' }, { mode: 'navigate', destination: 'frame' },
+      { mode: 'websocket' }, { mode: 'no-cors', destination: 'image' }, { method: 'POST' }, { method: 'POST', mode: 'cors', destination: '' }, { mode: 'cors', destination: '', url: at('api/status') },
+      { mode: 'navigate', destination: 'iframe', url: at('frame.html?target=react') }, { mode: 'navigate', destination: 'document', method: 'HEAD' },
+      // the launch link, any query, another page of the server, a page outside the scope or on another origin
+      { url: at('./?t=launch-secret') }, { url: at('./?to=setup') }, { url: at('api/replay-preview?c=1&t=2') }, { url: at('api/picture?c=1&u=x') }, { url: at('app.js') },
+      { url: at('other/') }, { url: new URL('/elsewhere/', scope).href }, { url: 'https://other.example/' }]) {
+      assert.equal(W.ask(page(o)), undefined, JSON.stringify(o))
+    }
+    assert.equal(seen.length, 0, 'nothing was fetched by the worker for those')
+    // a load of the page that works is the live answer, whatever its status (the start-link page and the login gate's refusals included)
+    for (const status of [200, 302, 401, 403, 404, 500]) { const r = await W.ask(page({ status })); assert.equal(r.status, status); assert.equal(await r.text(), 'live page') }
+    assert.equal((await W.ask(page({ url: at('index.html') }))).status, 200)
+    // the network failed, or a proxy in front could not reach the server: the note
+    for (const o of [{ fail: true }, { status: 502 }, { status: 504 }]) {
+      const r = await W.ask(page(o))
+      assert.equal(r.status, 503); assert.match(r.headers.get('content-type'), /^text\/html/); assert.equal(r.headers.get('cache-control'), 'no-store')
+      const body = await r.text()
+      assert.match(body, /Skyspell can't be reached/); assert.match(body, /npx skyspell-app/)
+      assert.doesNotMatch(body, /<script|https?:\/\//, 'the note loads and runs nothing')
+    }
+  })
+}
 
 test('the worker keeps no cache and no state, and takes control at once so an update shows on the next load', () => {
   const src = read('sw.js')
