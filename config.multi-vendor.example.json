@@ -1,0 +1,108 @@
+{
+ "listen": {
+  "host": "127.0.0.1",
+  "port": 8793
+ },
+ "require_identity": false,
+ "identity_header": "Tailscale-User-Login",
+ "allowed_logins": [],
+ "allowed_origins": [],
+ "daily_usd": 1.5,
+ "record_every_usd": 0.05,
+ "budget_check_cmd": null,
+ "budget_record_cmd": null,
+ "keep_sessions": 30,
+ "dedupe_ms": 3000,
+ "code_target": "react",
+ "router": true,
+ "router_timeout_ms": 6000,
+ "team": {
+  "enabled": false,
+  "time_limit_min": 10,
+  "memory_max": "2G",
+  "cpu_quota": "200%",
+  "max_load": 6,
+  "min_available_mb": 2048,
+  "model": null,
+  "token_cmd": null
+ },
+ "think": {
+  "enabled": false,
+  "model": "opus",
+  "timeout_s": 120,
+  "max_calls": 12,
+  "max_chars": 2000,
+  "memory_max": "1G",
+  "cpu_quota": "100%"
+ },
+ "patch": {
+  "provider": "google",
+  "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+  "model": "gemini-3.5-flash-lite",
+  "api_key_env": "GEMINI_API_KEY",
+  "usd_per_mtok_in": 0.3,
+  "usd_per_mtok_out": 2.5,
+  "temperature": 0.2
+ },
+ "code_tiers": {
+  "instant": {
+   "provider": "openrouter",
+   "base_url": "https://openrouter.ai/api/v1",
+   "api_key_env": "OPENROUTER_API_KEY",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "usd_per_mtok_in": 0.013,
+   "usd_per_mtok_out": 0.21,
+   "extra": {
+    "provider": {
+     "sort": "throughput"
+    },
+    "reasoning": {
+     "enabled": false
+    },
+    "usage": {
+     "include": true
+    }
+   }
+  },
+  "builder": {
+   "provider": "openrouter",
+   "base_url": "https://openrouter.ai/api/v1",
+   "api_key_env": "OPENROUTER_API_KEY",
+   "model": "deepseek/deepseek-v4.1-flash-1214",
+   "usd_per_mtok_in": 0.013,
+   "usd_per_mtok_out": 0.21,
+   "extra": {
+    "provider": {
+     "sort": "throughput"
+    },
+    "reasoning": {
+     "enabled": false
+    },
+    "usage": {
+     "include": true
+    }
+   }
+  }
+ },
+ "voice": {
+  "provider": "google",
+  "model": "gemini-4-live",
+  "voice": "Kore",
+  "api_key_env": "GEMINI_API_KEY",
+  "realtime_input_config": {
+   "automaticActivityDetection": {
+    "endOfSpeechSensitivity": "END_SENSITIVITY_HIGH",
+    "silenceDurationMs": 500
+   }
+  }
+ },
+ "voices": {
+  "openai": {
+   "model": "gpt-live-1.1",
+   "voice": "marin",
+   "api_key_env": "OPENAI_API_KEY",
+   "usd_per_min": 0.05
+  }
+ },
+ "voice_default": "google"
+}

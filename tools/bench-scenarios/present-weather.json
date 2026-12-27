@@ -1,0 +1,22 @@
+{
+ "name": "present-weather",
+ "about": "An answer shown next to a spoken one (present): the forecast for a city, read live from Open-Meteo. Real models only.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "build",
+   "args": {
+    "instruction": "show the 7-day weather forecast for Austin, Texas as a small table or cards (day, high, low, conditions), read live from the Open-Meteo forecast API (api.open-meteo.com, no key)",
+    "present": true
+   }
+  },
+  {
+   "check": {
+    "name": "seven days of live data appear",
+    "script": "const wait = async (ok, ms) => { for (let i = 0; i < ms / 250 && !ok(); i++) await h.wait(250) }\nconst n = () => (h.pageText().match(/-?\\d+(\\.\\d+)?\\s*\u00b0/g) || []).length\nawait wait(() => n() >= 7, 12000)\nreturn { ok: n() >= 7, detail: n() + ' temperatures: ' + h.pageText().slice(0, 120) }"
+   }
+  }
+ ]
+}

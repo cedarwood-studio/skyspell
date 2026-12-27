@@ -1,0 +1,27 @@
+{
+ "name": "form",
+ "about": "Build a sign-up form with validation from nothing, then change a validation rule.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make a sign-up form with name, email and password fields and a Sign up button. When I press Sign up, show an error under each field that is empty or invalid: the email needs an @, the password at least 8 characters. When all are valid, replace the form with Thanks for signing up"
+   }
+  },
+  {
+   "check": {
+    "name": "empty fields show errors in the page",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst pause = () => h.wait(40)\nconst inputs = h.all('input').filter(h.visible)\nconst email = inputs.find(e => e.type === 'email' || /mail/i.test(e.name + e.placeholder + e.id + (e.labels?.[0]?.textContent || '')))\nconst pw = inputs.find(e => e.type === 'password' || /pass/i.test(e.name + e.placeholder + e.id))\nconst name = inputs.find(e => e !== email && e !== pw && e.type !== 'submit' && e.type !== 'button' && e.type !== 'checkbox')\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst submit = btn(/^sign ?up$/i)\nif (!email || !pw || !name || !submit) return { ok: false, detail: 'fields or button missing: ' + h.pageText().slice(0, 100) }\nconst before = h.pageText()\nawait h.click(submit); await h.wait(60)\nconst after = h.pageText(), added = after.length - before.length\nconst words = (after.match(/required|invalid|at least|please|must|enter|empty|missing|needs?/gi) || []).length - (before.match(/required|invalid|at least|please|must|enter|empty|missing|needs?/gi) || []).length\nreturn { ok: added > 10 && words >= 2 && !/thanks/i.test(after), detail: after.slice(0, 160) }"
+   }
+  },
+  {
+   "check": {
+    "name": "valid fields show the thanks",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst pause = () => h.wait(40)\nconst inputs = h.all('input').filter(h.visible)\nconst email = inputs.find(e => e.type === 'email' || /mail/i.test(e.name + e.placeholder + e.id + (e.labels?.[0]?.textContent || '')))\nconst pw = inputs.find(e => e.type === 'password' || /pass/i.test(e.name + e.placeholder + e.id))\nconst name = inputs.find(e => e !== email && e !== pw && e.type !== 'submit' && e.type !== 'button' && e.type !== 'checkbox')\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst submit = btn(/^sign ?up$/i)\nif (!email || !pw || !name || !submit) return { ok: false, detail: 'fields or button missing: ' + h.pageText().slice(0, 100) }\nsetv(name, 'Ada Lovelace'); await pause(); setv(email, 'ada@example.com'); await pause(); setv(pw, 'analytical8'); await pause()\nawait h.click(submit); await h.wait(80)\nreturn { ok: /thanks for signing up/i.test(h.pageText()), detail: h.pageText().slice(0, 120) }"
+   }
+  }
+ ]
+}

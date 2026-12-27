@@ -1,0 +1,252 @@
+{
+ "scenarios": [
+  {
+   "name": "alpine-svg-template",
+   "about": "A <template> x-for inside <svg> (a session lost 12 edits to it, Firefox: \"e.content is undefined\"): the version with it is never rendered and a repair that keeps it is put back; one that draws the bars with x-html on a <g> lands.",
+   "mode": "code",
+   "edit_model": "stub",
+   "target": "alpine",
+   "stub_target": "alpine",
+   "source": {
+    "alpine": "<style>\n  html, body, #root { margin: 0; height: 100%; }\n  .app { padding: 16px; font-family: system-ui, sans-serif; }\n  svg { width: 300px; height: 120px; }\n</style>\n<div class=\"app\" x-data=\"{ vals: [3, 7, 5, 9] }\"><p class=\"title\">Weekly distance</p><svg viewBox=\"0 0 300 120\"></svg></div>\n"
+   },
+   "steps": [
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "add a bar chart of the runs"
+     },
+     "stub": [
+      "{\"op\": \"replace\", \"k\": 4, \"html\": \"<svg viewBox=\\\"0 0 300 120\\\"><template x-for=\\\"(v, i) in vals\\\" :key=\\\"i\\\"><rect :x=\\\"i * 40\\\" :y=\\\"100 - v * 10\\\" width=\\\"30\\\" :height=\\\"v * 10\\\" fill=\\\"#2563eb\\\"></rect></template></svg>\"}\n",
+      "{\"op\": \"replace\", \"k\": 4, \"html\": \"<svg viewBox=\\\"0 0 300 120\\\"><template x-for=\\\"(v, i) in vals\\\" :key=\\\"i\\\"><rect :x=\\\"i * 40\\\" :y=\\\"100 - v * 10\\\" width=\\\"30\\\" :height=\\\"v * 10\\\" fill=\\\"#2563eb\\\"></rect></template></svg>\"}\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "the app is as it was",
+      "script": "return { ok: /Weekly distance/.test(h.pageText()) && h.all('svg rect').length === 0, detail: h.pageText() }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "draw the bar chart"
+     },
+     "stub": [
+      "{\"op\": \"insert\", \"k\": 4, \"pos\": \"end\", \"html\": \"<template x-for=\\\"(v, i) in vals\\\" :key=\\\"i\\\"><rect :x=\\\"i * 40\\\" :y=\\\"100 - v * 10\\\" width=\\\"30\\\" :height=\\\"v * 10\\\" fill=\\\"#2563eb\\\"></rect></template>\"}\n",
+      "{\"op\": \"replace\", \"k\": 4, \"html\": \"<svg viewBox=\\\"0 0 300 120\\\"><g x-html=\\\"vals.map((v, i) => `<rect x='${i * 40}' y='${100 - v * 10}' width='30' height='${v * 10}' fill='#2563eb'></rect>`).join('')\\\"></g></svg>\"}\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "four bars drawn as real SVG",
+      "script": "const r = h.all('svg rect').filter(x => x.getBBox().width > 0); return { ok: r.length === 4, detail: String(r.length) }"
+     }
+    }
+   ]
+  },
+  {
+   "name": "alpine-blank",
+   "about": "An edit whose repair removed the whole app was reported done with an empty page; now it is put back.",
+   "mode": "code",
+   "edit_model": "stub",
+   "target": "alpine",
+   "stub_target": "alpine",
+   "source": {
+    "fixture": "board"
+   },
+   "steps": [
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "delete the status line"
+     },
+     "stub": [
+      "{\"op\": \"remove\", \"k\": 7}\n{\"op\": \"attr\", \"k\": 4, \"name\": \"x-show\", \"value\": \"routeMap()\"}\n",
+      "{\"op\": \"remove\", \"k\": 2}\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "the board is still on screen",
+      "script": "return { ok: !!h.grid(9), detail: h.pageText() }"
+     }
+    }
+   ]
+  },
+  {
+   "name": "starting-data-react",
+   "about": "A changed starting value of state shows (a session had the screen keep the old empty list); edits that do not touch it keep state.",
+   "mode": "code",
+   "edit_model": "stub",
+   "target": "react",
+   "stub_target": "react",
+   "source": {
+    "react": "import React, { useState } from 'react'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  .app { padding: 16px; font-family: system-ui, sans-serif; }\n  .run { padding: 4px; }\n`\n\nexport default function App() {\n  const [runs, setRuns] = useState([])\n  const [count, setCount] = useState(0)\n  return (\n    <div className=\"app\">\n      <style>{css}</style>\n      <button className=\"add\" onClick={() => setCount(count + 1)}>Taps {count}</button>\n      {runs.length === 0 ? <p className=\"empty\">No runs yet</p> : <ul>{runs.map(r => <li key={r.id} className=\"run\">{r.name}</li>)}</ul>}\n    </div>\n  )\n}\n"
+   },
+   "steps": [
+    {
+     "check": {
+      "name": "tap three times",
+      "script": "const b = h.find(/^Taps \\d+$/); for (let i = 0; i < 3; i++) { await h.click(b); await h.wait(30) } return { ok: /Taps 3/.test(h.pageText()), detail: h.pageText() }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "make the button blue"
+     },
+     "stub": "<<<<<<< SEARCH\n  .run { padding: 4px; }\n=======\n  .run { padding: 4px; }\n  .add { background: #2563eb; color: #fff; }\n>>>>>>> REPLACE\n"
+    },
+    {
+     "check": {
+      "name": "a look edit keeps the taps",
+      "script": "return { ok: /Taps 3/.test(h.pageText()), detail: h.pageText() }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "start with three sample runs"
+     },
+     "stub": "<<<<<<< SEARCH\nexport default function App() {\n  const [runs, setRuns] = useState([])\n=======\nconst SEED_RUNS = [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Hill repeats' }]\n\nexport default function App() {\n  const [runs, setRuns] = useState(SEED_RUNS)\n>>>>>>> REPLACE\n"
+    },
+    {
+     "check": {
+      "name": "the new starting runs show",
+      "script": "const t = h.pageText(); return { ok: /Morning 5k/.test(t) && /Hill repeats/.test(t) && !/No runs yet/.test(t), detail: t }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "call the third run track intervals"
+     },
+     "stub": "<<<<<<< SEARCH\nconst SEED_RUNS = [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Hill repeats' }]\n=======\nconst SEED_RUNS = [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Track intervals' }]\n>>>>>>> REPLACE\n"
+    },
+    {
+     "check": {
+      "name": "a changed starting constant shows",
+      "script": "const t = h.pageText(); return { ok: /Track intervals/.test(t) && !/Hill repeats/.test(t), detail: t }"
+     }
+    }
+   ]
+  },
+  {
+   "name": "starting-data-preact",
+   "about": "A changed starting value of state shows (a session had the screen keep the old empty list); edits that do not touch it keep state.",
+   "mode": "code",
+   "edit_model": "stub",
+   "target": "preact",
+   "stub_target": "preact",
+   "source": {
+    "preact": "import { useState } from 'preact/hooks'\nimport { html } from 'htm/preact'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  .app { padding: 16px; font-family: system-ui, sans-serif; }\n  .run { padding: 4px; }\n`\n\nexport default function App() {\n  const [runs, setRuns] = useState([])\n  const [count, setCount] = useState(0)\n  return html`\n    <div class=\"app\">\n      <style>${css}</style>\n      <button class=\"add\" onClick=${() => setCount(count + 1)}>Taps ${count}</button>\n      ${runs.length === 0 ? html`<p class=\"empty\">No runs yet</p>` : html`<ul>${runs.map(r => html`<li key=${r.id} class=\"run\">${r.name}</li>`)}</ul>`}\n    </div>\n  `\n}\n"
+   },
+   "steps": [
+    {
+     "check": {
+      "name": "tap three times",
+      "script": "const b = h.find(/^Taps \\d+$/); for (let i = 0; i < 3; i++) { await h.click(b); await h.wait(30) } return { ok: /Taps 3/.test(h.pageText()), detail: h.pageText() }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "make the button blue"
+     },
+     "stub": "<<<<<<< SEARCH\n  .run { padding: 4px; }\n=======\n  .run { padding: 4px; }\n  .add { background: #2563eb; color: #fff; }\n>>>>>>> REPLACE\n"
+    },
+    {
+     "check": {
+      "name": "a look edit keeps the taps",
+      "script": "return { ok: /Taps 3/.test(h.pageText()), detail: h.pageText() }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "start with three sample runs"
+     },
+     "stub": "<<<<<<< SEARCH\nexport default function App() {\n  const [runs, setRuns] = useState([])\n=======\nconst SEED_RUNS = [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Hill repeats' }]\n\nexport default function App() {\n  const [runs, setRuns] = useState(SEED_RUNS)\n>>>>>>> REPLACE\n"
+    },
+    {
+     "check": {
+      "name": "the new starting runs show",
+      "script": "const t = h.pageText(); return { ok: /Morning 5k/.test(t) && /Hill repeats/.test(t) && !/No runs yet/.test(t), detail: t }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "call the third run track intervals"
+     },
+     "stub": "<<<<<<< SEARCH\nconst SEED_RUNS = [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Hill repeats' }]\n=======\nconst SEED_RUNS = [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Track intervals' }]\n>>>>>>> REPLACE\n"
+    },
+    {
+     "check": {
+      "name": "a changed starting constant shows",
+      "script": "const t = h.pageText(); return { ok: /Track intervals/.test(t) && !/Hill repeats/.test(t), detail: t }"
+     }
+    }
+   ]
+  },
+  {
+   "name": "starting-data-alpine",
+   "about": "A changed starting value of state shows (a session had the screen keep the old empty list); edits that do not touch it keep state.",
+   "mode": "code",
+   "edit_model": "stub",
+   "target": "alpine",
+   "stub_target": "alpine",
+   "source": {
+    "alpine": "<style>\n  html, body, #root { margin: 0; height: 100%; }\n  .app { padding: 16px; font-family: system-ui, sans-serif; }\n  .run { padding: 4px; }\n</style>\n<div class=\"app\" x-data=\"{ runs: [], count: 0 }\">\n  <button class=\"add\" @click=\"count++\" x-text=\"'Taps ' + count\"></button>\n  <p class=\"empty\" x-show=\"!runs.length\">No runs yet</p>\n  <ul><template x-for=\"r in runs\" :key=\"r.id\"><li class=\"run\" x-text=\"r.name\"></li></template></ul>\n</div>\n"
+   },
+   "steps": [
+    {
+     "check": {
+      "name": "tap three times",
+      "script": "const b = h.find(/^Taps \\d+$/); for (let i = 0; i < 3; i++) { await h.click(b); await h.wait(30) } return { ok: /Taps 3/.test(h.pageText()), detail: h.pageText() }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "make the button blue"
+     },
+     "stub": "{\"op\": \"css\", \"sel\": \".add\", \"set\": \"background: #2563eb; color: #fff\"}\n"
+    },
+    {
+     "check": {
+      "name": "a look edit keeps the taps",
+      "script": "return { ok: /Taps 3/.test(h.pageText()), detail: h.pageText() }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "start with three sample runs"
+     },
+     "stub": "{\"op\": \"attr\", \"k\": 2, \"name\": \"x-data\", \"value\": \"{ runs: [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Hill repeats' }], count: 0 }\"}\n"
+    },
+    {
+     "check": {
+      "name": "the new starting runs show and the taps are kept",
+      "script": "const t = h.pageText(); return { ok: /Morning 5k/.test(t) && /Hill repeats/.test(t) && !/No runs yet/.test(t) && /Taps 3/.test(t), detail: t }"
+     }
+    },
+    {
+     "call": "edit",
+     "args": {
+      "instruction": "call the third run track intervals"
+     },
+     "stub": "{\"op\": \"attr\", \"k\": 2, \"name\": \"x-data\", \"value\": \"{ runs: [{ id: 1, name: 'Morning 5k' }, { id: 2, name: 'Long run' }, { id: 3, name: 'Track intervals' }], count: 0 }\"}\n"
+    },
+    {
+     "check": {
+      "name": "a changed starting constant shows",
+      "script": "const t = h.pageText(); return { ok: /Track intervals/.test(t) && !/Hill repeats/.test(t), detail: t }"
+     }
+    }
+   ]
+  }
+ ]
+}

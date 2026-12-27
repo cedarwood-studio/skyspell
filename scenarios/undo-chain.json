@@ -1,0 +1,61 @@
+{
+ "name": "undo-chain",
+ "about": "Three changes, then three undos one after another: back to where it started.",
+ "mode": "code",
+ "edit_model": "stub",
+ "source": {
+  "fixture": "board"
+ },
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the cells blue"
+   },
+   "stub": "<<<<<<< SEARCH\n  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #ffffff; }\n=======\n  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #2459d6; color: #ffffff; }\n>>>>>>> REPLACE\n",
+   "ref": "cells-blue"
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "rename the title to Noughts and crosses"
+   },
+   "stub": "<<<<<<< SEARCH\n        <p className=\"status\">Tic-tac-toe</p>\n=======\n        <p className=\"status\">Noughts and crosses</p>\n>>>>>>> REPLACE\n",
+   "ref": "title-noughts"
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the page background dark"
+   },
+   "stub": "<<<<<<< SEARCH\n  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #1d2430; }\n=======\n  body { font-family: system-ui, sans-serif; background: #1d2430; color: #f4f1ea; }\n>>>>>>> REPLACE\n",
+   "ref": "bg-dark"
+  },
+  {
+   "check": {
+    "name": "all three changes are on screen",
+    "script": "return /Noughts and crosses/.test(h.pageText())"
+   }
+  },
+  {
+   "call": "undo"
+  },
+  {
+   "call": "undo",
+   "delay_ms": 50
+  },
+  {
+   "call": "undo",
+   "delay_ms": 50
+  },
+  {
+   "check": {
+    "name": "back to the start: title, colors",
+    "script": "const g = h.grid(9); const [r, gg, b] = h.rgb(h.bg(g[0])); return { ok: /Tic-tac-toe/.test(h.pageText()) && r > 240 && gg > 240 && b > 240, detail: h.pageText().slice(0, 60) + ' ' + h.bg(g[0]) }"
+   }
+  },
+  {
+   "call": "undo"
+  }
+ ]
+}

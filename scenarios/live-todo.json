@@ -1,0 +1,35 @@
+{
+ "name": "live-todo",
+ "about": "A to-do list with tasks in it: add a behavior; the tasks must survive the edit.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": {
+  "fixture": "todo"
+ },
+ "steps": [
+  {
+   "check": {
+    "name": "two tasks added, one ticked",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst pause = () => h.wait(40)\nconst input = h.all('input').filter(h.visible)[0]; const add = h.find(/^\\s*add\\b/i)\nfor (const t of ['Walk dog', 'Call mum']) { setv(input, t); await pause(); await h.click(add); await h.wait(30) }\nawait h.click(h.find(/^Walk dog$/)); await h.wait(40)\nreturn { ok: /1 left/.test(h.pageText()), detail: h.pageText().slice(0, 100) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a Clear done button under the list that removes the ticked tasks"
+   }
+  },
+  {
+   "check": {
+    "name": "the tasks survive the behavior edit (state kept)",
+    "script": "return { ok: /Walk dog/.test(h.pageText()) && /Call mum/.test(h.pageText()), detail: h.pageText().slice(0, 120) }"
+   }
+  },
+  {
+   "check": {
+    "name": "Clear done removes the ticked task",
+    "script": "const btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst b = btn(/clear/i); if (!b) return { ok: false, detail: 'no Clear button' }\nawait h.click(b); await h.wait(50)\nreturn { ok: !/Walk dog/.test(h.pageText()) && /Call mum/.test(h.pageText()), detail: h.pageText().slice(0, 100) }"
+   }
+  }
+ ]
+}

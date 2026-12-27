@@ -1,0 +1,21 @@
+<style>
+  html, body, #root { margin: 0; height: 100%; }
+  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #1d2430; }
+  .app { min-height: 100%; display: grid; place-items: center; }
+  .board { display: grid; grid-template-columns: repeat(3, 96px); gap: 8px; }
+  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #ffffff; }
+  .status { text-align: center; margin-top: 16px; font-size: 20px; }
+</style>
+<div class="app">
+  <div>
+    <div class="board" id="board"></div>
+    <p class="status" id="status">Tic-tac-toe</p>
+  </div>
+</div>
+<script>
+const state = store({ cells: Array(9).fill('') }, render)
+
+function render() {
+  document.getElementById('board').innerHTML = state.cells.map((c, i) => `<button class="cell">${esc(c)}</button>`).join('')
+}
+</script>

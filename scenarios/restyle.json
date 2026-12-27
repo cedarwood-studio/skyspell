@@ -1,0 +1,50 @@
+{
+ "name": "restyle",
+ "about": "Small look changes on a built app: point at a cell, recolor, darken the page.",
+ "mode": "code",
+ "edit_model": "stub",
+ "source": {
+  "fixture": "board"
+ },
+ "steps": [
+  {
+   "point": {
+    "text": "Tic-tac-toe"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the cells blue"
+   },
+   "stub": "<<<<<<< SEARCH\n  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #ffffff; }\n=======\n  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #2459d6; color: #ffffff; }\n>>>>>>> REPLACE\n",
+   "ref": "cells-blue"
+  },
+  {
+   "check": {
+    "name": "the cells are blue",
+    "script": "const g = h.grid(9); if (!g) return false; const [r, gg, b] = h.rgb(h.bg(g[3])); return { ok: b > r + 40 && b > gg, detail: h.bg(g[3]) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the page background dark"
+   },
+   "stub": "<<<<<<< SEARCH\n  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #1d2430; }\n=======\n  body { font-family: system-ui, sans-serif; background: #1d2430; color: #f4f1ea; }\n>>>>>>> REPLACE\n",
+   "ref": "bg-dark"
+  },
+  {
+   "check": {
+    "name": "the page background is dark",
+    "script": "const [r, g, b] = h.rgb(getComputedStyle(document.body).backgroundColor); return { ok: (r + g + b) / 3 < 80, detail: getComputedStyle(document.body).backgroundColor }"
+   }
+  },
+  {
+   "check": {
+    "name": "a board of nine cells",
+    "script": "return !!h.grid(9)"
+   }
+  }
+ ]
+}

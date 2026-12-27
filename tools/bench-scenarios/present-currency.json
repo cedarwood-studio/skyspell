@@ -1,0 +1,22 @@
+{
+ "name": "present-currency",
+ "about": "An answer shown next to a spoken one (present): a currency conversion table, read live from a keyless rates service. Real models only.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "build",
+   "args": {
+    "instruction": "show a table converting 1, 10, 100 and 1000 US dollars into euros, British pounds, Japanese yen and Canadian dollars, with rates read live from the Frankfurter API (https://api.frankfurter.dev/v1/latest?base=USD&symbols=EUR,GBP,JPY,CAD, no key)",
+    "present": true
+   }
+  },
+  {
+   "check": {
+    "name": "a table of converted amounts appears",
+    "script": "const wait = async (ok, ms) => { for (let i = 0; i < ms / 250 && !ok(); i++) await h.wait(250) }\nconst nums = () => (h.pageText().match(/\\d[\\d,]*\\.?\\d*/g) || []).length\nawait wait(() => nums() >= 20, 12000)\nreturn { ok: nums() >= 20 && /eur|\u20ac/i.test(h.pageText()) && /gbp|\u00a3/i.test(h.pageText()), detail: nums() + ' numbers: ' + h.pageText().slice(0, 120) }"
+   }
+  }
+ ]
+}

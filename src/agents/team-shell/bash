@@ -1,0 +1,4 @@
+#!/bin/sh
+# The background team's shell (agents/team.ts): bash in its own process namespace, so a command cannot see the agent's
+# process or read its environment (where its login token is).
+exec /usr/bin/bwrap --dev-bind / / --unshare-pid --unshare-user --proc /proc --die-with-parent -- /usr/bin/bash "$@"

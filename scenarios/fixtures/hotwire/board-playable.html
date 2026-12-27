@@ -1,0 +1,43 @@
+<style>
+  html, body, #root { margin: 0; height: 100%; }
+  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #1d2430; }
+  .app { min-height: 100%; display: grid; place-items: center; }
+  .board { display: grid; grid-template-columns: repeat(3, 96px); gap: 8px; }
+  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #ffffff; }
+  .status { text-align: center; margin-top: 16px; font-size: 20px; }
+</style>
+<div class="app" data-controller="game">
+  <div>
+    <div class="board" data-action="click->game#play">
+      <button class="cell"></button>
+      <button class="cell"></button>
+      <button class="cell"></button>
+      <button class="cell"></button>
+      <button class="cell"></button>
+      <button class="cell"></button>
+      <button class="cell"></button>
+      <button class="cell"></button>
+      <button class="cell"></button>
+    </div>
+    <p class="status" data-game-target="status">X to play</p>
+  </div>
+</div>
+<script type="text/x-controller" data-name="game">
+class extends Controller {
+  static targets = ['status']
+  static values = { turn: { type: String, default: 'X' } }
+  play(event) {
+    const cell = event.target.closest('.cell')
+    if (!cell || cell.textContent || this.winner()) return
+    cell.textContent = this.turnValue
+    this.turnValue = this.turnValue === 'X' ? 'O' : 'X'
+    const w = this.winner()
+    this.statusTarget.textContent = w ? w + ' wins' : this.turnValue + ' to play'
+  }
+  winner() {
+    const c = [...this.element.querySelectorAll('.cell')].map(b => b.textContent)
+    for (const [a, b, d] of [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]) if (c[a] && c[a] === c[b] && c[a] === c[d]) return c[a]
+    return null
+  }
+}
+</script>

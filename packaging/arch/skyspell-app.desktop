@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Skyspell
+GenericName=Voice app builder
+Comment=Talk to a small web app and watch it change live
+Exec=skyspell-app
+Icon=skyspell-app
+Terminal=true
+Categories=Development;
+Keywords=voice;app;builder;

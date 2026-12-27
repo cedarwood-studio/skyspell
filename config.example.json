@@ -1,0 +1,11 @@
+{
+ // Which models build. Left out, the keys you have choose: OpenRouter, else Google, else OpenAI.
+ // "build": { "provider": "openrouter" },
+ // "build": { "provider": "google", "model": "gemini-3.5-flash-lite" },
+ // Any OpenAI-compatible server, such as Ollama or LM Studio (api_key_env names the variable that holds its key, if it needs one):
+ // "build": { "provider": "custom", "base_url": "http://localhost:11434/v1", "model": "qwen3:8b" },
+ "listen": { "host": "127.0.0.1", "port": 8793 },
+ "daily_usd": 1.5,
+ "team": { "enabled": false },
+ "think": { "enabled": false }
+}

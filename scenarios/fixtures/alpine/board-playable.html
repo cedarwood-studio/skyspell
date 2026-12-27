@@ -1,0 +1,18 @@
+<style>
+  html, body, #root { margin: 0; height: 100%; }
+  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #1d2430; }
+  .app { min-height: 100%; display: grid; place-items: center; }
+  .board { display: grid; grid-template-columns: repeat(3, 96px); gap: 8px; }
+  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #ffffff; }
+  .status { text-align: center; margin-top: 16px; font-size: 20px; }
+</style>
+<div class="app" x-data="{ cells: Array(9).fill(''), xNext: true, get winner() { for (const [a, b, c] of [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]]) if (this.cells[a] && this.cells[a] === this.cells[b] && this.cells[a] === this.cells[c]) return this.cells[a]; return null }, play(i) { if (this.cells[i] || this.winner) return; this.cells[i] = this.xNext ? 'X' : 'O'; this.xNext = !this.xNext } }">
+  <div>
+    <div class="board">
+      <template x-for="(c, i) in cells" :key="i">
+        <button class="cell" @click="play(i)" x-text="c"></button>
+      </template>
+    </div>
+    <p class="status" x-text="winner ? winner + ' wins' : (xNext ? 'X' : 'O') + ' to play'"></p>
+  </div>
+</div>

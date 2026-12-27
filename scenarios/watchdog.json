@@ -1,0 +1,45 @@
+{
+ "name": "watchdog",
+ "about": "Generated code that never stops: an endless loop in render is stopped by the loop guard, the repair loops too, and the previous version is put back; a click that starts an endless loop is stopped and reported, and the app keeps working.",
+ "mode": "code",
+ "edit_model": "stub",
+ "source": {
+  "fixture": "board"
+ },
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "count how many times the board renders"
+   },
+   "stub": [
+    "<<<<<<< SEARCH\n  const cells = Array(9).fill(null)\n=======\n  const cells = Array(9).fill(null)\n  let spins = 0\n  while (true) { spins++ }\n>>>>>>> REPLACE\n",
+    "<<<<<<< SEARCH\n  while (true) { spins++ }\n=======\n  while (spins >= 0) { spins++ }\n>>>>>>> REPLACE\n"
+   ],
+   "ref": [
+    "loop-render",
+    "loop-render2"
+   ]
+  },
+  {
+   "check": {
+    "name": "the previous version is back and works",
+    "script": "return !!h.grid(9) && /Tic-tac-toe/.test(h.pageText())"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the cells do something when clicked"
+   },
+   "stub": "<<<<<<< SEARCH\n            <button key={i} className=\"cell\">{c}</button>\n=======\n            <button key={i} className=\"cell\" onClick={() => { for (;;) { } }}>{c}</button>\n>>>>>>> REPLACE\n",
+   "ref": "loop-click"
+  },
+  {
+   "check": {
+    "name": "a click that loops forever is stopped and the app still answers",
+    "script": "const g = h.grid(9); const t0 = performance.now(); try { await h.click(g[0]) } catch (e) {} return { ok: performance.now() - t0 < 5000 && !!h.grid(9), detail: `${Math.round(performance.now() - t0)} ms` }"
+   }
+  }
+ ]
+}

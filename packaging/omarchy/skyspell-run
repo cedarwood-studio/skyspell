@@ -1,0 +1,5 @@
+#!/bin/bash
+# Starts Skyspell for the systemd user service (skyspell.service). Its start-up line names the launch link, token
+# included, and the journal keeps whatever the service prints, so the token is replaced in every line on the way.
+set -o pipefail
+/usr/bin/skyspell-app --no-open 2>&1 | sed -u -E 's/([?&]t=)[^[:space:]&]+/\1(hidden)/g'

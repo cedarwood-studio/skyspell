@@ -1,0 +1,72 @@
+{
+ "name": "duplicates",
+ "about": "One spoken request fired five times in a burst, and a different request arriving mid-edit: two edits run, four duplicates are dropped.",
+ "mode": "code",
+ "edit_model": "stub",
+ "source": {
+  "fixture": "board"
+ },
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the status text red"
+   },
+   "stub": "<<<<<<< SEARCH\n  .status { text-align: center; margin-top: 16px; font-size: 20px; }\n=======\n  .status { text-align: center; margin-top: 16px; font-size: 20px; color: #c62828; }\n>>>>>>> REPLACE\n",
+   "wait": false,
+   "ref": "status-red"
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the status text red"
+   },
+   "delay_ms": 20,
+   "wait": false
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "Make the status text red."
+   },
+   "delay_ms": 20,
+   "wait": false
+  },
+  {
+   "pause_ms": 800
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the cells blue"
+   },
+   "stub": "<<<<<<< SEARCH\n  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #ffffff; }\n=======\n  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #2459d6; color: #ffffff; }\n>>>>>>> REPLACE\n",
+   "delay_ms": 10,
+   "wait": false,
+   "ref": "cells-blue"
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the status text red"
+   },
+   "delay_ms": 200,
+   "wait": false
+  },
+  {
+   "pause_ms": 800
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the status text red"
+   }
+  },
+  {
+   "check": {
+    "name": "both changes landed once",
+    "script": "const p = h.find(/Tic-tac-toe/); const [r] = h.rgb(h.color(p)); const g = h.grid(9); const [rr, gg, b] = h.rgb(h.bg(g[0])); return { ok: r > 150 && b > rr + 40, detail: h.color(p) + ' ' + h.bg(g[0]) }"
+   }
+  }
+ ]
+}

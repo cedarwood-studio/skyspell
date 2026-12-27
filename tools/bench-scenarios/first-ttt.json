@@ -1,0 +1,27 @@
+{
+ "name": "first-ttt",
+ "about": "First version only: the tic-tac-toe request of scenarios/tic-tac-toe.json on a blank app, scored by whether the board is there and playable. Real models only (tools/model-bench.mjs).",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "let's scratch everything and make a tic-tac-toe game"
+   }
+  },
+  {
+   "check": {
+    "name": "a board of nine cells",
+    "script": "return !!h.grid(9)"
+   }
+  },
+  {
+   "check": {
+    "name": "clicking an empty cell places a mark and turns alternate",
+    "script": "let g = h.grid(9); if (!g) return { ok: false, detail: 'no board' }\nawait h.click(g[0]); g = h.grid(9); await h.click(g[4]); g = h.grid(9)\nreturn { ok: /^x$/i.test(h.text(g[0]).trim()) && /^o$/i.test(h.text(g[4]).trim()), detail: `cells read ${h.text(g[0]) || '(empty)'} and ${h.text(g[4]) || '(empty)'}` }"
+   }
+  }
+ ]
+}

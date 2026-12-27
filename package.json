@@ -1,0 +1,91 @@
+{
+  "name": "skyspell-app",
+  "version": "0.1.0",
+  "description": "Talk to a small web app and watch it change live, by voice and pointing.",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "author": "Cedarwood Studio <hello@skyspell.app>",
+  "homepage": "https://github.com/cedarwood-studio/skyspell#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/cedarwood-studio/skyspell.git"
+  },
+  "bugs": {
+    "url": "https://github.com/cedarwood-studio/skyspell/issues"
+  },
+  "keywords": [
+    "voice",
+    "app-builder",
+    "live-reload",
+    "web-app",
+    "llm"
+  ],
+  "engines": {
+    "node": ">=22.18.0"
+  },
+  "scripts": {
+    "start": "node bin/skyspell-app.mjs",
+    "preflight": "node bin/skyspell-app.mjs --preflight",
+    "start-check": "node scripts/start-check.mjs",
+    "check": "tsc -p tsconfig.json",
+    "test": "tsc -p tsconfig.json && node scripts/run-tests.mjs",
+    "smoke": "scripts/gate.sh smoke",
+    "test:browser": "scripts/gate.sh full",
+    "replay": "node tools/browser-replay.mjs",
+    "vendor": "node scripts/vendor.mjs",
+    "build": "node scripts/build.mjs",
+    "prepack": "node scripts/build.mjs",
+    "postpack": "node scripts/build.mjs --clean"
+  },
+  "dependencies": {
+    "esbuild": "0.28.2",
+    "linkedom": "0.18.15",
+    "ws": "8.23.3"
+  },
+  "devDependencies": {
+    "@hotwired/stimulus": "3.2.2",
+    "@hotwired/turbo": "8.0.23",
+    "@preact/signals": "2.12.0",
+    "@prefresh/core": "1.5.11",
+    "@types/node": "22.20.8",
+    "@types/ws": "8.18.2",
+    "alpinejs": "3.17.6",
+    "htm": "3.1.1",
+    "preact": "10.29.8",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "react-refresh": "0.14.2",
+    "sucrase": "3.35.1",
+    "typescript": "7.1.2"
+  },
+  "overrides": {
+    "domutils": "^4.1.2"
+  },
+  "main": "dist/server/server.js",
+  "bin": {
+    "skyspell-app": "bin/skyspell-app.mjs"
+  },
+  "files": [
+    "bin/",
+    "dist/",
+    "public/",
+    "worker/",
+    "scenarios/",
+    "assets/",
+    "docs/run-it.md",
+    "docs/how-it-works.md",
+    "docs/phone.md",
+    "docs/operating.md",
+    "docs/provider-presets.md",
+    "docs/shared-page-rules.md",
+    "docs/vendor-search.md",
+    "config.example.json",
+    "config.multi-vendor.example.json",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "CONTRIBUTING.md",
+    "THIRD-PARTY.md"
+  ]
+}

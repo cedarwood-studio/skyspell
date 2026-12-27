@@ -1,0 +1,1176 @@
+{
+ "about": "Labelled cases for the router (src/pipeline/router.ts): build requests (direct, quick, hand off, with work running that the request replaces) and change-of-mind words with one or several pieces of work running or landed. expect.verdict is the build verdict; expect.change the change-of-mind action; ids the work they must name ('all' accepts all or every running id). accept lists other answers that count as right. Cases marked holdout were written after the router prompt was first scored, and never used to tune it.",
+ "apps": {
+  "blank": {
+   "target": "react",
+   "lines": 18,
+   "outline": "window 1200x800\n#1 text \"Say what to build.\" (middle)"
+  },
+  "ttt": {
+   "target": "react",
+   "lines": 48,
+   "outline": "window 1200x800\n#1 h1 \"Tic-tac-toe\" (middle)\n#2 grid of 9 buttons: X O _ _ X _ _ _ _ (middle)\n#3 text \"O to play\" (middle)"
+  },
+  "todo": {
+   "target": "react",
+   "lines": 92,
+   "outline": "window 1200x800\n#1 h1 \"Tasks\"\n#2 input \"New task\" (empty)\n#3 button \"Add\"\n#4 list of 4 items: \"Buy milk\" | \"Call the bank\" | \"Water plants\" | \"Book dentist\"; each with a checkbox and a button\n#5 text \"1 of 4 done\""
+  },
+  "stations": {
+   "target": "react",
+   "lines": 60,
+   "outline": "window 1200x800\n#1 h1 \"City bikes\"\n#2 text \"Find a bike near you\"\n#3 list of 3 items: \"Station A\" | \"Station B\" | \"Station C\""
+  },
+  "event_page": {
+   "target": "react",
+   "lines": 74,
+   "outline": "window 1200x800\n#1 h1 \"Spring Showcase, Saturday 14 March\"\n#2 text \"Doors at 6 pm, Riverside Hall, Denver\" (middle)\n#3 h2 \"Schedule\"\n#4 list of 5 items: \"6:00 Doors\" | \"6:30 Welcome\" | \"7:00 Demos\" | \"8:30 Break\" | \"9:00 Awards\"\n#5 h2 \"Getting there\"\n#6 text \"Parking is behind the hall.\""
+  }
+ },
+ "cases": [
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a todo list where I can add tasks, tick them off and delete them.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Add a reset button that clears the board.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Keep score across games and show it above the board.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Make the computer play O.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Add a timer that shows how long the current game has taken.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a pomodoro timer with start, pause and reset, 25 minutes work and 5 minutes break.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Add a dark mode toggle in the top corner.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Let me drag the tasks up and down to reorder them.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Add a bar chart under the list of how many tasks are done and not done.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a quiz about world capitals with ten questions and a score at the end.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a snake game with the arrow keys.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Add a filter: all, done, not done.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Show a map of Paris with a marker on the Eiffel Tower.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Make the board four by four, and you need four in a row to win.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Build a calculator with the usual buttons.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "A sign-up form with name, email and password, checking the email looks right and the password is at least eight characters.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Save the tasks so they are still there when I reload.",
+   "expect": {
+    "verdict": "direct"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Make the title bigger.",
+   "expect": {
+    "verdict": "quick"
+   },
+   "accept": [
+    "direct"
+   ]
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Change the heading to say My Tasks.",
+   "expect": {
+    "verdict": "quick"
+   },
+   "accept": [
+    "direct"
+   ]
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Make the cells blue.",
+   "expect": {
+    "verdict": "quick"
+   },
+   "accept": [
+    "direct"
+   ]
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Round the corners of the buttons a bit.",
+   "expect": {
+    "verdict": "quick"
+   },
+   "accept": [
+    "direct"
+   ]
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Turn this into a playable Tetris with levels, scoring and a high-score table.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "stations",
+   "words": "Add a real map of the bike stations from a public API, showing how many bikes each one has right now.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "relabelled": "2026-12-23: one keyless public data service is direct"
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Show the live weather forecast for the next seven days for where I am.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "relabelled": "2026-12-23: one keyless public data service is direct"
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a chess game where I play against the computer, with all the rules: castling, en passant, checkmate.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Build a platformer with gravity, jumping, three levels, enemies and coins.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a spreadsheet with formulas, cell references that update, and charts from a selected range.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Rewrite the whole thing as a project manager with several boards, cards I drag between columns, due dates, labels and a calendar view.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Show the real next departures from my train station, updating every minute.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a 3D flight simulator I can fly with the keyboard.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Show recent earthquakes on a world map from the USGS feed, sized by magnitude, with a timeline slider.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "relabelled": "2026-12-23: one keyless public data service is direct"
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a markdown editor with live preview, syntax highlighting for code blocks, and export to PDF.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Build a Pac-Man game with ghosts that chase you, power pellets and levels.",
+   "expect": {
+    "verdict": "hand_off"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Actually make it a bar chart instead of a pie chart.",
+   "work": [
+    {
+     "id": "j2",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a pie chart of the tasks by category under the list.",
+     "ms": 6000
+    }
+   ],
+   "expect": {
+    "verdict": "direct",
+    "cancel": [
+     "j2"
+    ]
+   }
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Add a dark mode toggle.",
+   "work": [
+    {
+     "id": "j3",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Turn this into a playable Tetris with levels, scoring and a high-score table.",
+     "ms": 95000,
+     "status": "writing the piece rotation"
+    }
+   ],
+   "expect": {
+    "verdict": "direct",
+    "cancel": []
+   }
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "No wait, make a hangman game instead.",
+   "work": [
+    {
+     "id": "j24",
+     "what": "build",
+     "state": "running",
+     "instruction": "Make a snake game with the arrow keys.",
+     "ms": 4000
+    }
+   ],
+   "expect": {
+    "verdict": "direct",
+    "cancel": [
+     "j24"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Stop.",
+   "work": [
+    {
+     "id": "j4",
+     "what": "build",
+     "state": "running",
+     "instruction": "Make the computer play O.",
+     "ms": 5000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j4"
+    ]
+   },
+   "accept_all": true
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Stop everything.",
+   "work": [
+    {
+     "id": "j4",
+     "what": "build",
+     "state": "running",
+     "instruction": "Keep score across games.",
+     "ms": 5000
+    },
+    {
+     "id": "j5",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Turn this into Tetris with levels.",
+     "ms": 60000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": "all"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "stations",
+   "words": "Never mind the map.",
+   "work": [
+    {
+     "id": "j6",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Add a real map of the bike stations from a public API.",
+     "ms": 70000
+    },
+    {
+     "id": "j7",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a reset button.",
+     "ms": 3000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j6"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "No, forget about that.",
+   "work": [
+    {
+     "id": "j8",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a leaderboard of the best players.",
+     "ms": 4000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j8"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Forget that.",
+   "landed": [
+    {
+     "id": "c3",
+     "instruction": "Make the cells blue.",
+     "ms": 12000
+    }
+   ],
+   "expect": {
+    "change": "undo",
+    "ids": [
+     "c3"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "No, undo that last one.",
+   "landed": [
+    {
+     "id": "c1",
+     "instruction": "Add a filter.",
+     "ms": 90000
+    },
+    {
+     "id": "c2",
+     "instruction": "Add a dark mode toggle.",
+     "ms": 8000
+    }
+   ],
+   "expect": {
+    "change": "undo",
+    "ids": [
+     "c2"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "No, make it blue instead.",
+   "work": [
+    {
+     "id": "j9",
+     "what": "quick edit",
+     "state": "running",
+     "instruction": "Make the title red.",
+     "ms": 1500
+    }
+   ],
+   "expect": {
+    "change": "amend",
+    "ids": [
+     "j9"
+    ],
+    "mention": "blue"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "blank",
+   "words": "Wait, also give it a restart button.",
+   "work": [
+    {
+     "id": "j10",
+     "what": "build",
+     "state": "running",
+     "instruction": "Make a snake game with the arrow keys.",
+     "ms": 3000
+    }
+   ],
+   "expect": {
+    "change": "amend",
+    "ids": [
+     "j10"
+    ],
+    "mention": "restart"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Cancel the Tetris thing.",
+   "work": [
+    {
+     "id": "j11",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Turn this into a playable Tetris with levels, scoring and a high-score table.",
+     "ms": 120000
+    },
+    {
+     "id": "j12",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a reset button.",
+     "ms": 2000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j11"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Never mind.",
+   "expect": {
+    "change": "none"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Stop.",
+   "landed": [
+    {
+     "id": "c5",
+     "instruction": "Add a reset button.",
+     "ms": 40000
+    }
+   ],
+   "expect": {
+    "change": "none"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "Hmm, never mind, I'll think about it.",
+   "work": [
+    {
+     "id": "j13",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a calendar view of the due dates.",
+     "ms": 7000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j13"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "Not that one, cancel the chart.",
+   "work": [
+    {
+     "id": "j14",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a bar chart of done and not done.",
+     "ms": 5000
+    },
+    {
+     "id": "j15",
+     "what": "quick edit",
+     "state": "waiting",
+     "instruction": "Make the title bold.",
+     "ms": 2000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j14"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "blank",
+   "words": "Actually, for the weather thing, use Celsius.",
+   "work": [
+    {
+     "id": "j16",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Show the live weather forecast for the next seven days for where I am.",
+     "ms": 80000
+    }
+   ],
+   "expect": {
+    "change": "amend",
+    "ids": [
+     "j16"
+    ],
+    "mention": "celsius"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Forget the colour change.",
+   "landed": [
+    {
+     "id": "c7",
+     "instruction": "Make the cells blue.",
+     "ms": 20000
+    }
+   ],
+   "expect": {
+    "change": "undo",
+    "ids": [
+     "c7"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Forget the colour change.",
+   "landed": [
+    {
+     "id": "c6",
+     "instruction": "Make the cells blue.",
+     "ms": 60000
+    },
+    {
+     "id": "c7",
+     "instruction": "Add a reset button.",
+     "ms": 10000
+    }
+   ],
+   "expect": {
+    "change": "none"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "Sorry, I was talking to someone else.",
+   "work": [
+    {
+     "id": "j17",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a dark mode toggle.",
+     "ms": 3000
+    }
+   ],
+   "expect": {
+    "change": "none"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "No no no, stop.",
+   "work": [
+    {
+     "id": "j18",
+     "what": "build",
+     "state": "running",
+     "instruction": "Rewrite the list as cards.",
+     "ms": 3000
+    },
+    {
+     "id": "j19",
+     "what": "quick edit",
+     "state": "waiting",
+     "instruction": "Make the cards yellow.",
+     "ms": 1000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": "all"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "Cancel that.",
+   "work": [
+    {
+     "id": "j20",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add due dates to the tasks.",
+     "ms": 4000
+    }
+   ],
+   "landed": [
+    {
+     "id": "c8",
+     "instruction": "Add a filter.",
+     "ms": 30000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j20"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Never mind the timer, keep the rest.",
+   "work": [
+    {
+     "id": "j21",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a timer for each game and a running score.",
+     "ms": 4000
+    }
+   ],
+   "expect": {
+    "change": "amend",
+    "ids": [
+     "j21"
+    ],
+    "mention": "score"
+   }
+  },
+  {
+   "kind": "change",
+   "app": "stations",
+   "words": "Stop the background job.",
+   "work": [
+    {
+     "id": "j22",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Add a real map of the bike stations from a public API.",
+     "ms": 50000
+    },
+    {
+     "id": "j23",
+     "what": "build",
+     "state": "running",
+     "instruction": "Make the heading say City bikes now.",
+     "ms": 2000
+    }
+   ],
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j22"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "Oh, never mind, take that back.",
+   "landed": [
+    {
+     "id": "c9",
+     "instruction": "Add a dark mode toggle.",
+     "ms": 6000
+    }
+   ],
+   "expect": {
+    "change": "undo",
+    "ids": [
+     "c9"
+    ]
+   }
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Leave the score, but no timer.",
+   "work": [
+    {
+     "id": "j25",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Turn this into Tetris with levels, a score, a timer and a high-score table.",
+     "ms": 40000
+    }
+   ],
+   "expect": {
+    "change": "amend",
+    "ids": [
+     "j25"
+    ],
+    "mention": "timer"
+   }
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Make it a kanban board with three columns, To do, Doing and Done, and let me drag cards between them.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a minesweeper game, nine by nine with ten mines.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Turn the list into a table I can sort by each column.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Play a little sound when someone wins.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make a drum machine: four sounds made in the browser, sixteen steps, a tempo slider.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Show the current bitcoin price and a chart of the last thirty days.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true,
+   "relabelled": "2026-12-23: one keyless public data service is direct"
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Add an AI assistant that answers questions about my tasks.",
+   "expect": {
+    "verdict": "hand_off"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "ttt",
+   "words": "Make it multiplayer so my friend can play from her own phone.",
+   "expect": {
+    "verdict": "hand_off"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Make an app that plans a week of meals from what is in my fridge, with a shopping list and nutrition totals from a real food database.",
+   "expect": {
+    "verdict": "hand_off"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "todo",
+   "words": "Add a progress bar showing how many tasks are done.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "Cancel the last two.",
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j30",
+     "j31"
+    ]
+   },
+   "holdout": true,
+   "work": [
+    {
+     "id": "j30",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add due dates.",
+     "ms": 5000
+    },
+    {
+     "id": "j31",
+     "what": "quick edit",
+     "state": "waiting",
+     "instruction": "Make the title green.",
+     "ms": 2000
+    }
+   ]
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "No, the other colour, green.",
+   "expect": {
+    "change": "amend",
+    "ids": [
+     "j32"
+    ],
+    "mention": "green"
+   },
+   "holdout": true,
+   "work": [
+    {
+     "id": "j32",
+     "what": "quick edit",
+     "state": "running",
+     "instruction": "Make the title red.",
+     "ms": 1200
+    }
+   ]
+  },
+  {
+   "kind": "change",
+   "app": "stations",
+   "words": "Stop the quick one but keep the background one going.",
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j34"
+    ]
+   },
+   "holdout": true,
+   "work": [
+    {
+     "id": "j33",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Add a real map of the bike stations.",
+     "ms": 50000
+    },
+    {
+     "id": "j34",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a search box for stations.",
+     "ms": 3000
+    }
+   ]
+  },
+  {
+   "kind": "change",
+   "app": "todo",
+   "words": "Actually never mind, go ahead with it.",
+   "expect": {
+    "change": "none"
+   },
+   "holdout": true,
+   "work": [
+    {
+     "id": "j35",
+     "what": "build",
+     "state": "running",
+     "instruction": "Add a calendar view.",
+     "ms": 5000
+    }
+   ]
+  },
+  {
+   "kind": "change",
+   "app": "stations",
+   "words": "Undo the map.",
+   "expect": {
+    "change": "undo",
+    "ids": [
+     "c11"
+    ]
+   },
+   "holdout": true,
+   "landed": [
+    {
+     "id": "c11",
+     "instruction": "Add a map of the stations with markers.",
+     "ms": 15000
+    }
+   ]
+  },
+  {
+   "kind": "change",
+   "app": "ttt",
+   "words": "Kill it.",
+   "expect": {
+    "change": "cancel",
+    "ids": [
+     "j36"
+    ]
+   },
+   "holdout": true,
+   "work": [
+    {
+     "id": "j36",
+     "what": "background team",
+     "state": "running",
+     "instruction": "Turn this into a chess game against the computer.",
+     "ms": 200000
+    }
+   ]
+  },
+  {
+   "kind": "build",
+   "app": "event_page",
+   "words": "Add the weather forecast for this event to the page.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Show a table of today's euro, pound and yen rates against the dollar.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "event_page",
+   "words": "Add a section listing the next public holidays in Canada with their dates.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "event_page",
+   "words": "Add a small chart of last week's daily high temperatures in Denver from a public weather service.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Show the ten most recently opened issues of the open-source project on a public GitHub repository, with their titles and authors.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "event_page",
+   "words": "Add the sunrise and sunset times for Denver on the event day.",
+   "expect": {
+    "verdict": "direct"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "event_page",
+   "words": "Show my Google Calendar events for this week at the bottom of the page.",
+   "expect": {
+    "verdict": "hand_off"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Pull my orders from my Shopify store with its API key and chart sales by day, with refunds netted off.",
+   "expect": {
+    "verdict": "hand_off"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "blank",
+   "words": "Wire a weather forecast, a currency table, flight prices and a map of hotels together into a trip planner with a day-by-day itinerary that updates as I change the dates.",
+   "expect": {
+    "verdict": "hand_off"
+   },
+   "holdout": true
+  },
+  {
+   "kind": "build",
+   "app": "event_page",
+   "words": "Rewrite the whole page as a site where attendees sign in, RSVP and see who else is coming, kept in a database.",
+   "expect": {
+    "verdict": "hand_off"
+   },
+   "holdout": true
+  }
+ ]
+}

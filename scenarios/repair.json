@@ -1,0 +1,91 @@
+{
+ "name": "repair",
+ "about": "A compile error and a runtime error, each fixed by the one automatic repair; an edit that does not apply falls back to a whole file; an error the repair cannot fix is put back.",
+ "mode": "code",
+ "edit_model": "stub",
+ "source": {
+  "fixture": "board"
+ },
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a hint under the title saying Click a cell to play"
+   },
+   "stub": [
+    "<<<<<<< SEARCH\n        <p className=\"status\">Tic-tac-toe</p>\n=======\n        <p className=\"status\">Tic-tac-toe</p\n        <p className=\"hint\">Click a cell to play</p>\n>>>>>>> REPLACE\n",
+    "<<<<<<< SEARCH\n        <p className=\"status\">Tic-tac-toe</p\n=======\n        <p className=\"status\">Tic-tac-toe</p>\n>>>>>>> REPLACE\n"
+   ],
+   "ref": [
+    "hint-broken",
+    "hint-fix"
+   ]
+  },
+  {
+   "check": {
+    "name": "the page still renders after the compile repair",
+    "script": "return !!h.grid(9)"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "show the title in capitals"
+   },
+   "stub": [
+    "<<<<<<< SEARCH\n        <p className=\"status\">Tic-tac-toe</p>\n=======\n        <p className=\"status\">{titel.toUpperCase()}</p>\n>>>>>>> REPLACE\n",
+    "<<<<<<< SEARCH\n        <p className=\"status\">{titel.toUpperCase()}</p>\n=======\n        <p className=\"status\">{'Tic-tac-toe'.toUpperCase()}</p>\n>>>>>>> REPLACE\n"
+   ],
+   "ref": [
+    "caps-broken",
+    "caps-fix"
+   ]
+  },
+  {
+   "check": {
+    "name": "the title shows in capitals after the repair",
+    "script": "return /TIC-TAC-TOE/.test(h.pageText())"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a footer saying Made by voice"
+   },
+   "stub": [
+    "<<<<<<< SEARCH\n  .cells { this line is not in the file }\n=======\n  .cells { }\n>>>>>>> REPLACE\n",
+    "<<<<<<< FILE\nimport React from 'react'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  body { font-family: system-ui, sans-serif; background: #f4f1ea; color: #1d2430; }\n  .app { min-height: 100%; display: grid; place-items: center; }\n  .board { display: grid; grid-template-columns: repeat(3, 96px); gap: 8px; }\n  .cell { width: 96px; height: 96px; font-size: 48px; border: 0; border-radius: 12px; background: #ffffff; }\n  .status { text-align: center; margin-top: 16px; font-size: 20px; }\n`\n\nexport default function App() {\n  const cells = Array(9).fill(null)\n  return (\n    <div className=\"app\">\n      <style>{css}</style>\n      <div>\n        <div className=\"board\">\n          {cells.map((c, i) => (\n            <button key={i} className=\"cell\">{c}</button>\n          ))}\n        </div>\n        <p className=\"status\">Tic-tac-toe</p>\n        <footer className=\"footer\">Made by voice</footer>\n      </div>\n    </div>\n  )\n}\n>>>>>>> FILE\n"
+   ],
+   "ref": [
+    "footer-miss",
+    "footer-file"
+   ]
+  },
+  {
+   "check": {
+    "name": "the whole-file fallback landed",
+    "script": "return /Made by voice/.test(h.pageText())"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "call the title from a helper"
+   },
+   "stub": [
+    "<<<<<<< SEARCH\n        <p className=\"status\">Tic-tac-toe</p>\n=======\n        <p className=\"status\">{nope()}</p>\n>>>>>>> REPLACE\n",
+    "<<<<<<< SEARCH\n        <p className=\"status\">{nope()}</p>\n=======\n        <p className=\"status\">{stillNope()}</p>\n>>>>>>> REPLACE\n"
+   ],
+   "ref": [
+    "helper-broken",
+    "helper-broken2"
+   ]
+  },
+  {
+   "check": {
+    "name": "a failed repair is put back and the app still works",
+    "script": "return !!h.grid(9) && /Made by voice/.test(h.pageText()) && !/nope/i.test(h.pageText())"
+   }
+  }
+ ]
+}

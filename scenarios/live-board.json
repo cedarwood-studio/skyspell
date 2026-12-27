@@ -1,0 +1,53 @@
+{
+ "name": "live-board",
+ "about": "A game in progress: change its behavior, then its look; the marks on the board must survive both edits.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": {
+  "fixture": "board-playable"
+ },
+ "steps": [
+  {
+   "check": {
+    "name": "two moves on the board",
+    "script": "let g = h.grid(9); if (!g) return { ok: false, detail: 'no board' }\nawait h.click(g[0]); g = h.grid(9); await h.click(g[4]); g = h.grid(9)\nreturn { ok: h.text(g[0]) === 'X' && h.text(g[4]) === 'O', detail: `${h.text(g[0])}/${h.text(g[4])}` }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a New game button under the board that clears it and starts again with X"
+   }
+  },
+  {
+   "check": {
+    "name": "the marks survive the behavior edit (state kept)",
+    "script": "const g = h.grid(9); return { ok: !!g && h.text(g[0]) === 'X' && h.text(g[4]) === 'O', detail: g ? `${h.text(g[0]) || '(empty)'}/${h.text(g[4]) || '(empty)'}` : 'no board' }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the cells bigger"
+   }
+  },
+  {
+   "check": {
+    "name": "the marks survive the look edit (state kept)",
+    "script": "const g = h.grid(9); return { ok: !!g && h.text(g[0]) === 'X' && h.text(g[4]) === 'O', detail: g ? `${h.text(g[0]) || '(empty)'}/${h.text(g[4]) || '(empty)'}` : 'no board' }"
+   }
+  },
+  {
+   "check": {
+    "name": "the cells are bigger than 96px",
+    "script": "const g = h.grid(9); return { ok: !!g && g[0].getBoundingClientRect().width > 100, detail: g ? String(Math.round(g[0].getBoundingClientRect().width)) : 'no board' }"
+   }
+  },
+  {
+   "check": {
+    "name": "New game clears the board",
+    "script": "const btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst b = btn(/new game/i); if (!b) return { ok: false, detail: 'no New game button' }\nawait h.click(b); await h.wait(50); const g = h.grid(9)\nreturn { ok: !!g && g.every(c => !h.text(c)), detail: g ? g.map(c => h.text(c) || '.').join('') : 'no board' }"
+   }
+  }
+ ]
+}

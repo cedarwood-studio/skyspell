@@ -1,0 +1,55 @@
+# Maintainer: Cedarwood Studio <hello@skyspell.app>
+
+pkgname=skyspell-app
+_name=skyspell
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Talk to a small web app and watch it change live, by voice and pointing'
+# esbuild, a production dependency, ships a native binary for the build machine
+arch=('x86_64' 'aarch64')
+url='https://github.com/cedarwood-studio/skyspell'
+license=('AGPL-3.0-only')
+depends=('nodejs>=22.18')
+makedepends=('npm')
+optdepends=('bubblewrap: share apps that load online libraries (they are bundled in a sandbox without network); also needed by the optional background team')
+source=("$_name-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz"
+        'skyspell-app.desktop')
+# Filled in at release, once the v0.1.0 tarball exists (updpkgsums, then makepkg --printsrcinfo > .SRCINFO).
+sha256sums=('SKIP'
+            'SKIP')
+
+build() {
+  cd "$_name-$pkgver"
+  # TypeScript, a dev dependency, compiles src/ to dist/ when the package is packed (the prepack script)
+  npm ci --cache "$srcdir/npm-cache" --no-audit --no-fund --ignore-scripts
+  # the files the npm package ships (package.json "files", dist/ included), then their production dependencies only
+  npm pack --pack-destination "$srcdir" --cache "$srcdir/npm-cache"
+  rm -rf "$srcdir/stage"
+  mkdir -p "$srcdir/stage"
+  bsdtar -xf "$srcdir/$pkgname-$pkgver.tgz" -C "$srcdir/stage"
+  cp package-lock.json "$srcdir/stage/package/"
+  cd "$srcdir/stage/package"
+  npm ci --omit=dev --cache "$srcdir/npm-cache" --no-audit --no-fund
+  rm package-lock.json
+}
+
+package() {
+  install -d "$pkgdir/usr/lib/$pkgname"
+  cp -r --no-preserve=ownership "$srcdir/stage/package/." "$pkgdir/usr/lib/$pkgname/"
+  # npm leaves some files group-writable or with odd modes
+  find "$pkgdir/usr/lib/$pkgname" -type d -exec chmod 755 {} +
+  find "$pkgdir/usr/lib/$pkgname" -type f -perm -u+x -exec chmod 755 {} +
+  find "$pkgdir/usr/lib/$pkgname" -type f ! -perm -u+x -exec chmod 644 {} +
+
+  # the command is skyspell-app: an unrelated program owns the name skyspell
+  install -d "$pkgdir/usr/bin"
+  cat > "$pkgdir/usr/bin/$pkgname" <<'LAUNCHER'
+#!/bin/sh
+exec /usr/bin/node /usr/lib/skyspell-app/bin/skyspell-app.mjs "$@"
+LAUNCHER
+  chmod 755 "$pkgdir/usr/bin/$pkgname"
+
+  install -Dm644 "$srcdir/$_name-$pkgver/LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+  install -Dm644 "$srcdir/skyspell-app.desktop" "$pkgdir/usr/share/applications/$pkgname.desktop"
+  install -Dm644 "$srcdir/$_name-$pkgver/assets/skyspell-fairy.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/$pkgname.svg"
+}

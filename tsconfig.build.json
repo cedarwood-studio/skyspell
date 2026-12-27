@@ -1,0 +1,18 @@
+{
+  // The package's JavaScript (`npm pack` runs it through scripts/build.mjs): src/ compiled to dist/, one .js file per .ts
+  // file in the same folders, imports renamed from .ts to .js. Node does not strip types under node_modules, so an installed
+  // package runs dist/; a clone runs src/ directly. It only emits (noCheck): the type check is tsconfig.json's, which reads the
+  // JavaScript src/ imports from public/ and worker/; here that is left out (allowJs off), so it has no types to check against.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noCheck": true,
+    "noEmit": false,
+    "outDir": "dist",
+    "rootDir": "src",
+    "rewriteRelativeImportExtensions": true,
+    "allowJs": false,
+    "removeComments": false,
+    "newLine": "lf"
+  },
+  "include": ["src"]
+}

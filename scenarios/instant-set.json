@@ -1,0 +1,113 @@
+{
+ "name": "instant-set",
+ "about": "Eight look and wording edits in a row on a built board (the instant tier).",
+ "mode": "code",
+ "edit_model": "real",
+ "source": {
+  "fixture": "board"
+ },
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the cells blue"
+   }
+  },
+  {
+   "check": {
+    "name": "the cells are blue",
+    "script": "const g = h.grid(9); if (!g) return false; const [r, gg, b] = h.rgb(h.bg(g[3])); return { ok: b > r + 40 && b > gg, detail: h.bg(g[3]) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the title text bigger"
+   }
+  },
+  {
+   "check": {
+    "name": "the title is bigger than 20px",
+    "script": "const t = h.find(/^Tic-tac-toe$/i); return { ok: !!t && parseFloat(getComputedStyle(t).fontSize) > 20, detail: t ? getComputedStyle(t).fontSize : 'no title' }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "rename the title to Noughts and crosses"
+   }
+  },
+  {
+   "check": {
+    "name": "the title is renamed",
+    "script": "return /Noughts and crosses/i.test(h.pageText()) && !/Tic-tac-toe/i.test(h.pageText())"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the page background dark"
+   }
+  },
+  {
+   "check": {
+    "name": "the page background is dark",
+    "script": "const els = [document.body, document.documentElement, ...h.all('#root, #root > *, #root > * > *')]; const dark = els.some(e => { const c = h.rgb(getComputedStyle(e).backgroundColor); return (c[3] ?? 1) > 0.5 && (c[0] + c[1] + c[2]) / 3 < 90 && e.getBoundingClientRect().height > innerHeight * 0.8 }); return dark"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "round the corners of the cells a lot more"
+   }
+  },
+  {
+   "check": {
+    "name": "the cells are rounder than before (12px)",
+    "script": "const g = h.grid(9); return { ok: !!g && parseFloat(getComputedStyle(g[0]).borderTopLeftRadius) > 12, detail: g ? getComputedStyle(g[0]).borderTopLeftRadius : '' }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the status text italic"
+   }
+  },
+  {
+   "check": {
+    "name": "the status is italic",
+    "script": "const t = h.find(/Noughts and crosses/i); return { ok: !!t && getComputedStyle(t).fontStyle === 'italic', detail: t ? getComputedStyle(t).fontStyle : 'no status' }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "put more space between the cells"
+   }
+  },
+  {
+   "check": {
+    "name": "the cells are further apart than 8px",
+    "script": "const g = h.grid(9); if (!g) return false; const a = g[0].getBoundingClientRect(), b = g[1].getBoundingClientRect(); return { ok: b.left - a.right > 9, detail: String(Math.round(b.left - a.right)) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the cell borders a thin white line"
+   }
+  },
+  {
+   "check": {
+    "name": "the cells have a light border",
+    "script": "const g = h.grid(9); if (!g) return false; const s = getComputedStyle(g[0]); const [r, gg, b] = h.rgb(s.borderTopColor); return { ok: parseFloat(s.borderTopWidth) >= 1 && r > 200 && gg > 200 && b > 200, detail: s.borderTopWidth + ' ' + s.borderTopColor }"
+   }
+  },
+  {
+   "check": {
+    "name": "a board of nine cells",
+    "script": "return !!h.grid(9)"
+   }
+  }
+ ]
+}

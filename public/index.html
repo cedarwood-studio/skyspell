@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyspell</title>
+<link rel="icon" href="favicon.ico" sizes="32x32">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<div id="canvas"></div>
+<div id="dropHint" class="drop-hint" hidden>Drop the file here</div>
+<div id="toasts" class="toasts" role="region" aria-label="Notices">
+  <div id="toastStatus" class="sr-only" role="status" aria-live="polite"></div><div id="toastAlert" class="sr-only" role="alert"></div>
+  <ul id="toastList" class="toast-list"><li id="toastMoreItem" class="toast-more-item" hidden><button id="toastMore" class="toast-more" type="button" aria-expanded="false"></button></li></ul>
+</div>
+
+<aside id="tool" aria-label="Editor">
+  <header class="talk-group" aria-label="Talk and the app's actions">
+    <div class="talk-top">
+      <button id="voiceBtn" class="talk" type="button" aria-pressed="false"><span class="talk-dot" aria-hidden="true"></span><span id="talkLabel">Talk</span></button>
+      <button id="muteBtn" class="mute-btn" type="button" aria-pressed="false" hidden title="Mute: the microphone stops; the session and the work go on, and the voice can still speak"><svg class="mic-on" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg><svg class="mic-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 9.5V6a3 3 0 0 0-5.7-1.3"/><path d="M9 9v2a3 3 0 0 0 4.6 2.5"/><path d="M5 11a7 7 0 0 0 11.5 5.4"/><path d="M19 11a7 7 0 0 1-.6 2.8"/><path d="M12 18v3"/><path d="m3 3 18 18"/></svg><span id="muteLabel">Mute</span></button>
+      <button id="collapseBtn" class="icon-btn" type="button" aria-expanded="true" aria-controls="toolBody" aria-label="Hide the panel" title="Hide the panel: the app gets the room">&#x276F;</button>
+    </div>
+    <div id="liveState" class="live-state" aria-live="polite">Not listening</div>
+    <div class="meter" aria-hidden="true"><i id="meterBar"></i></div>
+    <div id="spendRow" class="spend-row" hidden><span id="spendLine" class="spend-line"></span></div>
+    <div class="work-row">
+      <span id="workState" class="work-state" aria-hidden="true">Idle</span>
+      <span id="activity" class="activity" role="status" aria-label="Nothing working"></span>
+      <span id="teamSq" class="sq sq-team" hidden title="Background job"></span>
+      <span id="workLine" class="work-line"></span>
+      <span id="workPeek" class="work-peek" aria-hidden="true" hidden></span>
+      <button id="workMore" class="work-more" type="button" aria-expanded="false" aria-controls="workList" aria-label="Show everything being worked on" title="Show everything being worked on" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+      <span class="demo-badge" aria-hidden="true">SHOWING</span>
+    </div>
+    <span id="workSay" class="sr-only" role="status" aria-live="polite"></span>
+    <ul id="workList" class="work-list" hidden></ul>
+    <div class="card actions" role="group" aria-label="The app">
+      <div class="act-row">
+        <button id="undoBtn" class="btn btn-icon" type="button" aria-label="Undo" title="Undo: take back the last change"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg></button>
+        <button id="redoBtn" class="btn btn-icon" type="button" aria-label="Redo" title="Redo: bring back what Undo took"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg></button>
+        <button id="newBtn" class="btn btn-icon" type="button" aria-label="New" title="Clear this kind of app to an empty start (Undo brings it back)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg><span class="btn-label">New</span></button>
+        <button id="approveBtn" class="btn btn-icon btn-strong" type="button" aria-label="Approve" title="Save what is on screen as approved"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" opacity=".35"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg><span class="btn-label">Approve</span></button>
+      </div>
+      <div class="act-row">
+        <button id="downloadBtn" class="btn btn-icon" type="button" aria-label="Download" title="The app as one HTML file that runs when opened (with its source file, in a zip, for React and Preact)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span class="btn-label">Download</span></button>
+        <button id="shareBtn" class="btn btn-icon" type="button" aria-label="Share" hidden title="Share the app on screen: a link anyone can open. It runs there, keeps its own data in the visitor's browser, and can reach only the sites you confirm"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="m8.2 10.8 7.6-3.6"/><path d="m8.2 13.2 7.6 3.6"/></svg><span class="btn-label">Share</span></button>
+        <button id="phoneBtn" class="btn btn-icon" type="button" aria-pressed="false" aria-label="Phone size" title="Phone size: show the app as on a phone (390 by 844), so its phone layout shows; press again for the full window"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.2"/><path d="M11 18.5h2"/></svg></button>
+        <button id="pointBtn" class="btn btn-icon" type="button" data-mode="auto" aria-pressed="true" aria-label="Pointing: on" title="Rest the pointer on a part, or click it, and say &quot;this&quot;; the app keeps working. Press to turn it off."><svg class="pt-auto" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l13 6.5-5.5 1.8L10 17z"/><circle cx="17.5" cy="17.5" r="3.2"/></svg><svg class="pt-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l13 6.5-5.5 1.8L10 17z"/><path d="M3 21 21 3"/></svg><span class="btn-label">Pointing: on</span></button>
+        <button id="demoBtn" class="btn btn-icon" type="button" aria-pressed="false" aria-label="Show the problem" title="Show the problem: make the app go wrong for up to 20 seconds, then press again. A model watches and writes down what went wrong; nothing is saved."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="btn-label">Show the problem</span><span id="demoClock" class="demo-clock" aria-hidden="true"></span></button>
+      </div>
+      <div id="demoNote" class="demo-note">
+        <p class="demo-how">Press, make the app go wrong for up to 20 seconds, press again. A model watches and writes down what went wrong. Nothing is saved.</p>
+        <p class="demo-how">The browser may ask to share this tab so the model can see motion. Only the app's area is sent; say no and it gets pictures only.</p>
+        <p id="demoLine" class="demo-line" aria-live="polite"></p>
+      </div>
+      <div id="sharePanel" class="share-panel" hidden>
+        <div id="shareAsk" hidden>
+          <p id="shareReach" class="ask-note ask-reach"></p>
+          <p id="shareAskWhy" class="ask-note">It can send requests to those sites and to no others, so anything a visitor types into it could go to them. Share it only if you trust them.</p>
+          <p id="shareAskOff" class="ask-note share-off" hidden></p>
+          <div class="share-row"><button id="shareConfirm" class="btn" type="button">Confirm and share</button><button id="shareCancel" class="btn btn-quiet" type="button">Cancel</button></div>
+        </div>
+        <div id="shareLink">
+        <div class="share-row"><input id="shareUrl" class="share-url" type="text" readonly aria-label="The shared link"><button id="shareCopy" class="btn btn-quiet" type="button">Copy</button><button id="shareClose" class="link-btn" type="button" aria-label="Close" title="Close">&times;</button></div>
+        <p class="share-note">Anyone with the link can open it.</p>
+        <p id="shareReached" class="share-note" hidden></p>
+        <p id="shareReport" class="share-note" hidden></p>
+        <p id="shareOff" class="share-note share-off" hidden></p>
+        <div class="share-replay"><button id="replayBtn" class="btn btn-quiet" type="button" title="Add a short replay of how the app was made to this link: you see every version and caption first, and only what you leave is published">Include a replay</button><a id="replayLink" class="small" href="#" target="_blank" rel="noopener noreferrer" hidden>Watch the replay</a></div>
+        </div>
+      </div>
+      <div id="tip" class="tip" role="tooltip" hidden></div>
+    </div>
+    <div id="notice" class="notice" role="alert" hidden title="Click to dismiss"></div>
+  </header>
+  <div id="toolBody" class="tool-body">
+    <section id="addBox" class="add-box" aria-label="Type to the app, or add a file">
+      <form id="typeBox" class="type-box" autocomplete="off">
+        <button id="addBtn" class="btn btn-icon" type="button" aria-label="Add a file" title="Add a file: an image, or a text file (.csv, .tsv, .json, .txt, .md) with data to work with. You can also drop or paste files anywhere on the page."><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg></button>
+        <textarea id="typeText" rows="1" maxlength="2000" placeholder="Type a request" aria-label="Type a request"></textarea>
+        <button id="typeSend" class="btn" type="submit" title="Send (Enter; Shift+Enter for a new line)">Send</button>
+      </form>
+      <input id="addFile" type="file" multiple accept=".csv,.tsv,.json,.txt,.md,image/png,image/jpeg,image/webp" hidden>
+      <div id="attached" class="attached">
+        <div class="shot-line">
+          <img id="shotThumb" class="shot-thumb" alt="The screenshot the builder has" hidden>
+          <span id="shotNote" class="shot-note" aria-live="polite"></span>
+          <button id="shotClear" class="link-btn" type="button" hidden title="Forget this screenshot">Remove</button>
+        </div>
+        <ul id="fileList" class="file-list"></ul>
+      </div>
+    </section>
+    <p id="startNote" class="start-note" role="status" hidden></p>
+    <div id="appError" class="app-error" role="alert" hidden></div>
+    <section class="card" aria-labelledby="hConv">
+      <h2 id="hConv">Conversation</h2>
+      <div class="pair">
+        <label class="field"><span>Voice</span><select id="driverSel" aria-label="Voice model"></select></label>
+        <label class="field"><span>Kind</span><select id="targetSel" aria-label="App type"><option value="react">React</option></select></label>
+      </div>
+      <div id="caption" class="line"></div>
+      <div id="status" class="line status"></div>
+      <div id="pointed" class="line muted" aria-live="polite"></div>
+      <details id="logBox"><summary>Changes (<span id="logCount">0</span>)</summary><ol id="log"></ol></details>
+    </section>
+    <button id="moreBtn" class="more-toggle" type="button" aria-expanded="false" aria-controls="moreBody"><span class="caret" aria-hidden="true"></span>More</button>
+    <div id="moreBody" class="more-body" hidden>
+      <section class="card" aria-labelledby="hApp">
+        <h2 id="hApp">Earlier apps</h2>
+        <label class="field"><span>Load one and keep going</span><select id="savedSel" aria-label="Load an earlier app"><option value="">Earlier apps</option></select></label>
+        <div class="btn-row"><button id="renameBtn" class="btn btn-quiet" type="button" title="Give the app on screen a name for Earlier apps">Rename this app</button></div>
+      </section>
+      <section id="sharedCard" class="card" aria-labelledby="hShared" hidden>
+        <h2 id="hShared">Shared links</h2>
+        <ul id="sharedList" class="shared-list"></ul>
+        <p id="sharedNone" class="line muted small">Nothing shared yet. Share puts the app on screen at a link anyone can open.</p>
+      </section>
+      <section class="card" aria-labelledby="hModels">
+        <h2 id="hModels">Models</h2>
+        <div class="line timer"><span>first <b id="tFirst">-</b></span><span>last <b id="tLast">-</b></span><span id="tNote"></span></div>
+        <div id="tBreak" class="line muted small"></div>
+        <div id="spend" class="line muted small"></div>
+        <div class="line muted small legend" aria-label="What the squares under Talk mean"><span><span class="sq sq-fast"></span> fast model</span> <span><span class="sq sq-strong"></span> builder (<span class="sq sq-strong" data-shade="repair"></span> repair or retry)</span> <span><span class="sq sq-team"></span> background agent</span> <span><span class="sq sq-think"></span> thinking</span></div>
+      </section>
+      <section class="card" aria-labelledby="hTeam">
+        <h2 id="hTeam">Background team</h2>
+        <label class="check"><input id="teamOn" type="checkbox" checked> Hand big requests to a background team (a Claude Code session with sub-agents, up to 10 minutes)</label>
+      </section>
+    </div>
+    <div class="stop-zone">
+      <button id="stopAllBtn" class="stop-all" type="button" title="Ends the voice session, stops every change and the background team, stops a replay, and throws away anything being shown to the model. The app stays as it is.">Stop everything</button>
+    </div>
+  </div>
+</aside>
+<div id="replayDlg" class="replay-dlg" role="dialog" aria-modal="true" aria-labelledby="hReplayDlg" hidden>
+  <div class="replay-box">
+    <div class="replay-head"><h2 id="hReplayDlg">Replay: how it was made</h2><button id="replayClose" class="link-btn" type="button" aria-label="Close" title="Close">&times;</button></div>
+    <p class="replay-warn"><strong>Check the captions: they are public.</strong> Only what you leave in is published, beside the shared link. The conversation itself is never sent.</p>
+    <p id="replayApprox" class="replay-note" hidden>This app was made before replays were kept: these are its last versions, and the times are approximate.</p>
+    <div class="pair"><label class="field"><span>Start at</span><select id="replayFrom"></select></label><label class="field"><span>End at</span><select id="replayTo"></select></label></div>
+    <p id="replayData" class="replay-data" hidden></p>
+    <ol id="replayList" class="replay-list"></ol>
+    <p id="replaySum" class="replay-note" aria-live="polite"></p>
+    <div class="replay-actions"><button id="replayWatch" class="btn" type="button" title="Play it in a new tab, as it will look when published">Watch it</button><button id="replayPublish" class="btn btn-strong" type="button">Publish the replay</button></div>
+  </div>
+</div>
+</body>
+</html>

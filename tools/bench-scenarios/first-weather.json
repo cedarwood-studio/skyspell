@@ -1,0 +1,33 @@
+{
+ "name": "first-weather",
+ "about": "First version only, live data: a 10-day forecast for a chosen city next to a packing list that changes with the days you select, from a public keyless weather service (Open-Meteo). Real models only; needs the internet.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "a 10-day weather forecast for a chosen city next to a packing list that changes with the days you select. Use live data from a public weather service that needs no key, such as Open-Meteo."
+   }
+  },
+  {
+   "check": {
+    "name": "ten days of live data appear (a city is typed in if the app asks for one)",
+    "script": "const temps = () => (h.pageText().match(/-?\\d+(\\.\\d+)?\\s*\u00b0/g) || []).length\nconst wait = async (ok, ms) => { for (let i = 0; i < ms / 250 && !ok(); i++) await h.wait(250) }\nawait wait(() => temps() >= 10, 3000)\nif (temps() < 10) {\n  // the app waits for a city: type one and press the button that asks for the forecast (or Enter)\n  const field = h.all('input[type=text], input:not([type]), input[type=search]').filter(h.visible)[0]\n  if (field) {\n    const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value').set; set.call(field, 'Austin'); field.dispatchEvent(new Event('input', { bubbles: true })); field.dispatchEvent(new Event('change', { bubbles: true })); await h.wait(60)\n    const go = h.all('button, input[type=submit], [role=button]').filter(h.visible).find(e => /search|get|forecast|go\\b|show|load|find|submit|check|update/i.test((h.text(e) || e.value || '')))\n    if (go) await h.click(go); else field.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true }))\n  }\n}\nawait wait(() => temps() >= 10, 12000)\nreturn { ok: temps() >= 10, detail: `${temps()} temperatures on the page: ${h.pageText().slice(0, 140)}` }"
+   }
+  },
+  {
+   "check": {
+    "name": "a city can be chosen and there is a packing list",
+    "script": "const field = h.all('input[type=text], input:not([type]), input[type=search], select').filter(h.visible)[0]\nconst pack = /pack|bring|umbrella|jacket|sunscreen|sunglasses|sweater|coat|boots|shorts|scarf|hat\\b/i.test(h.pageText())\nreturn { ok: !!field && pack, detail: `field ${!!field}, packing words ${pack}` }"
+   }
+  },
+  {
+   "check": {
+    "name": "the packing list changes with the days selected",
+    "script": "const words = () => [...new Set((h.pageText().toLowerCase().match(/umbrella|raincoat|rain jacket|jacket|sunscreen|sunglasses|sweater|coat|boots|shorts|scarf|gloves|hat\\b|t-shirt|sandals|light layers|windbreaker/g) || []))].sort().join(',')\nconst base = words()\nif (!base) return { ok: false, detail: 'no packing list words on the page' }\nconst cands = h.all('button, [role=button], input[type=checkbox], input[type=radio], input[type=range], label, li, [class*=day], [class*=card]').filter(h.visible).slice(0, 40)\nlet changed = 0\nfor (const el of cands) { const was = words(); try { await h.click(el) } catch { continue } await h.wait(80); if (words() !== was) { changed++; break } }\nreturn { ok: changed > 0 && base.length > 0, detail: `packing words before: ${base || '(none)'}; after some click: ${words()}; clickables tried ${cands.length}` }"
+   }
+  }
+ ]
+}

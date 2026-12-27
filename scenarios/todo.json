@@ -1,0 +1,63 @@
+{
+ "name": "todo",
+ "about": "Build a to-do app from nothing, add ticking off and a count, restyle it, then add filters while tasks are live: the tasks must survive each edit.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make a to-do list app with a text box, an Add button and the list underneath"
+   }
+  },
+  {
+   "check": {
+    "name": "typing a task and pressing Add puts it in the list",
+    "script": "const input = h.all('input[type=text], input:not([type]), textarea')[0]; if (!input) return { ok: false, detail: 'no text box' }\nconst set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set; set.call(input, 'Buy milk'); input.dispatchEvent(new Event('input', { bubbles: true })); await h.wait(40)\nconst add = h.find(/^\\s*add\\b/i); if (!add) return { ok: false, detail: 'no Add button' }\nawait h.click(add); await h.wait(50)\nreturn { ok: /Buy milk/.test(h.pageText()) && input.value === '', detail: h.pageText().slice(0, 100) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "let me tick tasks off: clicking a task crosses it out, and show how many are left at the bottom"
+   }
+  },
+  {
+   "check": {
+    "name": "clicking a task crosses it out and the count goes down",
+    "script": "const input = h.all('input[type=text], input:not([type]), textarea')[0]; const set = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value').set\nfor (const t of ['Walk dog', 'Call mum']) { set.call(input, t); input.dispatchEvent(new Event('input', { bubbles: true })); await h.wait(40); await h.click(h.find(/^\\s*add\\b/i)); await h.wait(30) }\nconst before = h.pageText(); const item = h.find(/^Walk dog$/) || h.find(/Walk dog/); const box = item.closest('li')?.querySelector('input[type=checkbox]') || item\nawait h.click(box); await h.wait(50)\nconst it = h.find(/Walk dog/); const crossed = [it, ...it.querySelectorAll('*'), it.parentElement, it.closest('li')].filter(Boolean).some(e => /line-through/.test(getComputedStyle(e).textDecorationLine || getComputedStyle(e).textDecoration))\nconst n = s => +(s.match(/(\\d+)\\s+(?:[a-z0-9]+\\s+){0,3}(?:left|remaining|to do|active|incomplete|pending|open)\\b/i)?.[1] ?? s.match(/(?:left|remaining|to do|active|incomplete|pending|open)\\b\\D{0,12}(\\d+)/i)?.[1] ?? s.match(/(\\d+)\\s*(?:items?|tasks?)/i)?.[1] ?? NaN)\nreturn { ok: crossed && n(h.pageText()) === n(before) - 1, detail: `crossed ${crossed}, count ${n(before)} -> ${n(h.pageText())}; text: ${h.pageText().slice(-80)}` }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make it look nicer: a centered card with a soft shadow and rounded corners"
+   }
+  },
+  {
+   "check": {
+    "name": "still works after the restyle",
+    "script": "return /Walk dog/.test(h.pageText()) && /Call mum/.test(h.pageText())"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add filter buttons All, Active and Done above the list"
+   }
+  },
+  {
+   "check": {
+    "name": "the tasks survive the behavior edit (state kept)",
+    "script": "return { ok: /Walk dog/.test(h.pageText()) && /Call mum/.test(h.pageText()), detail: h.pageText().slice(0, 120) }"
+   }
+  },
+  {
+   "check": {
+    "name": "the filters show the right tasks",
+    "script": "const btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst act = btn(/^active$/i), done = btn(/^(done|completed?)$/i), all = btn(/^all$/i)\nif (!act || !done || !all) return { ok: false, detail: 'filter buttons missing: ' + h.pageText().slice(0, 120) }\nconst shown = t => !!h.find(new RegExp(t))\nawait h.click(act); await h.wait(60); const a = !shown('Walk dog') && shown('Call mum')\nawait h.click(done); await h.wait(60); const d = shown('Walk dog') && !shown('Call mum')\nawait h.click(all); await h.wait(60); const l = shown('Walk dog') && shown('Call mum')\nreturn { ok: a && d && l, detail: `active ${a}, done ${d}, all ${l}` }"
+   }
+  }
+ ]
+}

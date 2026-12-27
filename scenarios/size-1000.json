@@ -1,0 +1,53 @@
+{
+ "name": "size-1000",
+ "about": "A shop page of about 1000 lines of source: two restyles and a structural change, with the basket count live throughout. Run at 50, 300 and 1,000 lines to see how time grows with the document.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": {
+  "fixture": "page-1000"
+ },
+ "steps": [
+  {
+   "check": {
+    "name": "two items in the basket",
+    "script": "const btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst b = btn(/^add one$/i); if (!b) return { ok: false, detail: 'no Add one button' }\nawait h.click(b); await h.click(b); await h.wait(40)\nreturn { ok: /Items in basket: 2\\b/.test(h.pageText()), detail: h.pageText().slice(0, 80) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the product names dark green"
+   }
+  },
+  {
+   "check": {
+    "name": "the product names are dark green; the basket kept its count",
+    "script": "const t = h.all('h3').filter(h.visible)[0]; const [r, g, b] = h.rgb(h.color(t))\nreturn { ok: g > r + 30 && g > b + 10 && g < 170 && /Items in basket: 2\\b/.test(h.pageText()), detail: h.color(t) + ' ' + h.pageText().slice(0, 50) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the page background light gray"
+   }
+  },
+  {
+   "check": {
+    "name": "the page background is light gray",
+    "script": "const els = [document.body, document.documentElement, ...h.all('#root > *, #root > * > *')]\nconst ok = els.some(e => { const c = h.rgb(getComputedStyle(e).backgroundColor); return (c[3] ?? 1) > 0.5 && Math.max(c[0], c[1], c[2]) - Math.min(c[0], c[1], c[2]) < 16 && c[0] >= 200 && c[0] <= 248 && e.getBoundingClientRect().height > innerHeight * 0.5 })\nreturn { ok, detail: els.slice(0, 3).map(e => getComputedStyle(e).backgroundColor).join(' ') }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a banner at the very top of the page saying Winter sale: 20% off everything"
+   }
+  },
+  {
+   "check": {
+    "name": "the banner is above the heading; the basket kept its count",
+    "script": "const b = h.find(/Winter sale/i), t = h.find(/^Northside Outfitters$/)\nreturn { ok: !!b && !!t && b.getBoundingClientRect().top < t.getBoundingClientRect().top && /Items in basket: 2\\b/.test(h.pageText()), detail: h.pageText().slice(0, 100) }"
+   }
+  }
+ ]
+}

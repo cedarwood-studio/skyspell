@@ -1,0 +1,70 @@
+#!/bin/bash
+# The Waybar module's helper (install.sh puts it in ~/.local/share/skyspell-omarchy/).
+#   skyspell-waybar status   one line of JSON for Waybar: running, starting or stopped
+#   skyspell-waybar open     starts the service if it is not running, then opens the app in the browser
+#   skyspell-waybar stop     stops the service
+# The port and the launch token come from omarchy.env, the file the service reads. The token is never printed.
+set -u
+
+UNIT=skyspell.service
+ENV_FILE="${XDG_CONFIG_HOME:-$HOME/.config}/skyspell/omarchy.env"
+ICON="${SKYSPELL_WAYBAR_ICON:-✦}"
+# the RTMIN+n signal the module listens on ("signal" in its Waybar settings), to show a change at once
+SIGNAL=8
+
+# a value from omarchy.env, read as text (the file is never run)
+setting() {
+  local name="$1" line
+  [ -r "$ENV_FILE" ] || return 0
+  while IFS= read -r line; do
+    case "$line" in
+      "$name="*) printf '%s' "${line#"$name"=}"; return 0 ;;
+    esac
+  done < "$ENV_FILE"
+}
+
+port() { local p; p="$(setting SKYSPELL_PORT)"; printf '%s' "${p:-8793}"; }
+
+# whether the server answers on its port (any HTTP status will do: without the token it refuses, which is enough)
+answers() {
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 1 "http://127.0.0.1:$(port)/" 2>/dev/null)"
+  [ -n "$code" ] && [ "$code" != "000" ]
+}
+
+refresh() { pkill -RTMIN+"$SIGNAL" -x waybar 2>/dev/null || true; }
+
+say() {
+  if command -v notify-send >/dev/null 2>&1; then notify-send "Skyspell" "$1"; else printf 'Skyspell: %s\n' "$1" >&2; fi
+}
+
+status() {
+  if ! systemctl --user is-active --quiet "$UNIT"; then
+    printf '{"text":"%s","class":"stopped","tooltip":"Skyspell is stopped. Click to start it and open it."}\n' "$ICON"
+  elif answers; then
+    printf '{"text":"%s","class":"running","tooltip":"Skyspell is running on port %s. Click to open it; right-click to stop it."}\n' "$ICON" "$(port)"
+  else
+    printf '{"text":"%s","class":"starting","tooltip":"Skyspell is starting."}\n' "$ICON"
+  fi
+}
+
+open_app() {
+  local token
+  token="$(setting SKYSPELL_TOKEN)"
+  if [ -z "$token" ]; then say "No launch token in $ENV_FILE. Run packaging/omarchy/install.sh again."; return 1; fi
+  if ! systemctl --user is-active --quiet "$UNIT"; then
+    systemctl --user start "$UNIT" || { say "The service did not start. See: journalctl --user -u $UNIT"; return 1; }
+    refresh
+  fi
+  for _ in $(seq 1 30); do answers && break; sleep 0.5; done
+  if ! answers; then say "Skyspell is not answering on port $(port). See: journalctl --user -u $UNIT"; refresh; return 1; fi
+  refresh
+  xdg-open "http://localhost:$(port)/?t=$token" >/dev/null 2>&1 &
+}
+
+case "${1:-status}" in
+  status) status ;;
+  open) open_app ;;
+  stop) systemctl --user stop "$UNIT"; refresh ;;
+  *) printf 'usage: %s status|open|stop\n' "$0" >&2; exit 2 ;;
+esac

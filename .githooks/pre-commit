@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Before a commit: the quick tier (npm test). A commit that changes only Markdown skips it.
+# Skipping the gate (git commit --no-verify) is for a stated reason only: say it in the commit message,
+# as a "Gate skipped: <reason>" line.
+files=$(git diff --cached --name-only --diff-filter=ACMRD)
+[ -z "$files" ] && exit 0
+if ! printf '%s\n' "$files" | grep -qv '\.md$'; then exit 0; fi
+exec "$(git rev-parse --show-toplevel)/scripts/gate.sh" quick

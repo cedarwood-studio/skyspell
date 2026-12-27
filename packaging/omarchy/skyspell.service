@@ -1,0 +1,19 @@
+# Skyspell as a systemd user service, for the Omarchy setup in this folder (install.sh puts it in
+# ~/.config/systemd/user/). It listens on this computer only, on the port in omarchy.env, with the fixed launch token
+# from the same file, so the Waybar module can open it at any time.
+[Unit]
+Description=Skyspell, a voice app builder on this computer
+Documentation=file:///usr/lib/skyspell-app/docs/run-it.md
+
+[Service]
+Type=simple
+# SKYSPELL_PORT and SKYSPELL_TOKEN (written by install.sh, readable by you alone; %E is $XDG_CONFIG_HOME, else ~/.config)
+EnvironmentFile=%E/skyspell/omarchy.env
+Environment=SKYSPELL_NO_OPEN=1
+# (the wrapper takes the token out of the start-up line, which would otherwise be kept in the journal)
+ExecStart=%h/.local/share/skyspell-omarchy/skyspell-run
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

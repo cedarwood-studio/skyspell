@@ -1,0 +1,133 @@
+{
+ "scenarios": [
+  {
+   "name": "router-react",
+   "about": "The router with stubbed answers: a running build stopped by a change of mind, a hand off (no background team in this build: the direct build is kept), forget that after it landed (undo), never mind with nothing running, and a correction of a running build (amend).",
+   "mode": "code",
+   "target": "react",
+   "edit_model": "stub",
+   "source": "starter",
+   "steps": [
+    {
+     "call": "build",
+     "args": {
+      "instruction": "make a counter"
+     },
+     "router": "DIRECT\n",
+     "stub": "<<<<<<< FILE\nimport React, { useState } from 'react'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  .app { min-height: 100%; display: grid; place-items: center; font-family: system-ui, sans-serif; }\n`\n\nexport default function App() {\n  const [n, setN] = useState(0)\n  return (\n    <div className=\"app\">\n      <style>{css}</style>\n      <div>\n        <h1>Counter</h1>\n        <p>Count {n}</p>\n        <button onClick={() => setN(n + 1)}>Plus one</button>\n        \n      </div>\n    </div>\n  )\n}\n>>>>>>> FILE\n"
+    },
+    {
+     "stub_delay_ms": 120
+    },
+    {
+     "call": "build",
+     "args": {
+      "instruction": "add a leaderboard"
+     },
+     "router": "DIRECT\n",
+     "stub": "<<<<<<< FILE\nimport React, { useState } from 'react'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  .app { min-height: 100%; display: grid; place-items: center; font-family: system-ui, sans-serif; }\n`\n\nexport default function App() {\n  const [n, setN] = useState(0)\n  return (\n    <div className=\"app\">\n      <style>{css}</style>\n      <div>\n        <h1>Counter</h1>\n        <p>Count {n}</p>\n        <button onClick={() => setN(n + 1)}>Plus one</button>\n        <h2>Leaderboard</h2>\n      </div>\n    </div>\n  )\n}\n>>>>>>> FILE\n",
+     "wait": false
+    },
+    {
+     "pause_ms": 500
+    },
+    {
+     "call": "change_of_mind",
+     "args": {
+      "words": "no, forget about that"
+     },
+     "router": "CANCEL: j2\n"
+    },
+    {
+     "stub_delay_ms": 4
+    },
+    {
+     "check": {
+      "name": "does not show Leaderboard",
+      "script": "return { ok: !/Leaderboard/.test(h.pageText()), detail: h.pageText().slice(0, 200) }"
+     }
+    },
+    {
+     "check": {
+      "name": "shows Count 0",
+      "script": "return { ok: /Count 0/.test(h.pageText()), detail: h.pageText().slice(0, 200) }"
+     }
+    },
+    {
+     "call": "build",
+     "args": {
+      "instruction": "turn this into a playable tetris with levels and a high-score table"
+     },
+     "router": "HAND_OFF: Tetris with levels\nBRIEF: Build a playable Tetris.\n",
+     "stub": "<<<<<<< FILE\nimport React, { useState } from 'react'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  .app { min-height: 100%; display: grid; place-items: center; font-family: system-ui, sans-serif; }\n`\n\nexport default function App() {\n  const [n, setN] = useState(0)\n  return (\n    <div className=\"app\">\n      <style>{css}</style>\n      <div>\n        <h1>Tetris</h1>\n        <p>Count {n}</p>\n        <button onClick={() => setN(n + 1)}>Plus one</button>\n        \n      </div>\n    </div>\n  )\n}\n>>>>>>> FILE\n"
+    },
+    {
+     "check": {
+      "name": "shows Tetris",
+      "script": "return { ok: /Tetris/.test(h.pageText()), detail: h.pageText().slice(0, 200) }"
+     }
+    },
+    {
+     "call": "change_of_mind",
+     "args": {
+      "words": "forget that"
+     },
+     "router": "UNDO: c2\n"
+    },
+    {
+     "check": {
+      "name": "shows Counter",
+      "script": "return { ok: /Counter/.test(h.pageText()), detail: h.pageText().slice(0, 200) }"
+     }
+    },
+    {
+     "call": "change_of_mind",
+     "args": {
+      "words": "never mind"
+     },
+     "router": "NONE: nothing is running\n"
+    },
+    {
+     "stub_delay_ms": 120
+    },
+    {
+     "call": "build",
+     "args": {
+      "instruction": "add a reset button"
+     },
+     "router": "DIRECT\n",
+     "stub": "<<<<<<< FILE\nimport React, { useState } from 'react'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  .app { min-height: 100%; display: grid; place-items: center; font-family: system-ui, sans-serif; }\n`\n\nexport default function App() {\n  const [n, setN] = useState(0)\n  return (\n    <div className=\"app\">\n      <style>{css}</style>\n      <div>\n        <h1>Counter</h1>\n        <p>Count {n}</p>\n        <button onClick={() => setN(n + 1)}>Plus one</button>\n        <button>Reset</button>\n      </div>\n    </div>\n  )\n}\n>>>>>>> FILE\n",
+     "wait": false
+    },
+    {
+     "pause_ms": 500
+    },
+    {
+     "call": "change_of_mind",
+     "args": {
+      "words": "no, a clear button instead"
+     },
+     "router": "AMEND: j4: add a clear button\n"
+    },
+    {
+     "stub_delay_ms": 4
+    },
+    {
+     "check": {
+      "name": "shows Clear",
+      "script": "return { ok: /Clear/.test(h.pageText()), detail: h.pageText().slice(0, 200) }"
+     }
+    },
+    {
+     "check": {
+      "name": "does not show Reset",
+      "script": "return { ok: !/Reset/.test(h.pageText()), detail: h.pageText().slice(0, 200) }"
+     }
+    }
+   ],
+   "stubs": {
+    "add a clear button": "<<<<<<< FILE\nimport React, { useState } from 'react'\n\nconst css = `\n  html, body, #root { margin: 0; height: 100%; }\n  .app { min-height: 100%; display: grid; place-items: center; font-family: system-ui, sans-serif; }\n`\n\nexport default function App() {\n  const [n, setN] = useState(0)\n  return (\n    <div className=\"app\">\n      <style>{css}</style>\n      <div>\n        <h1>Counter</h1>\n        <p>Count {n}</p>\n        <button onClick={() => setN(n + 1)}>Plus one</button>\n        <button>Clear</button>\n      </div>\n    </div>\n  )\n}\n>>>>>>> FILE\n"
+   }
+  }
+ ]
+}

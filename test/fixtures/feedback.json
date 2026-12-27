@@ -1,0 +1,197 @@
+{
+ "about": "The check after every change, through the real page (React, stubbed replies): asked-for text absent then retried; an error thrown just after the change then retried; a blank page repaired; text still absent after the retry reported and kept; a look change that changed nothing retried. An error thrown 43 times by a mouse handler after an accepted change: reported once with its count, repaired once automatically. A dimmed overlay with nothing on it, retried; a behaviour fix that changes nothing on screen, reported as untried.",
+ "scenarios": [
+  {
+   "name": "feedback-react",
+   "target": "react",
+   "stub_target": "react",
+   "mode": "code",
+   "edit_model": "stub",
+   "source": {
+    "fixture": "board"
+   },
+   "steps": [
+    {
+     "call": "look",
+     "args": {}
+    },
+    {
+     "call": "build",
+     "args": {
+      "instruction": "add a heading saying Run log above the board"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\n        <div className=\"board\">\n=======\n        <h2 className=\"title\">Run tracker</h2>\n        <div className=\"board\">\n>>>>>>> REPLACE\n",
+      "<<<<<<< SEARCH\n        <h2 className=\"title\">Run tracker</h2>\n=======\n        <h2 className=\"title\">Run log</h2>\n>>>>>>> REPLACE\n"
+     ],
+     "judge": "NO: The heading says Run tracker, not Run log."
+    },
+    {
+     "check": {
+      "name": "the heading asked for is on screen after the retry",
+      "script": "const e = h.find(/^Run log$/); return !!e && e.localName === \"h2\""
+     }
+    },
+    {
+     "call": "build",
+     "args": {
+      "instruction": "add a line under the title saying Made by voice"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\n  const cells = Array(9).fill(null)\n=======\n  const cells = Array(9).fill(null)\n  React.useEffect(() => { const t = setTimeout(() => missingThing(), 100); return () => clearTimeout(t) }, [])\n>>>>>>> REPLACE\n<<<<<<< SEARCH\n        <p className=\"status\">Tic-tac-toe</p>\n=======\n        <p className=\"status\">Tic-tac-toe</p>\n        <p className=\"made\">Made by voice</p>\n>>>>>>> REPLACE\n",
+      "<<<<<<< SEARCH\n  const cells = Array(9).fill(null)\n  React.useEffect(() => { const t = setTimeout(() => missingThing(), 100); return () => clearTimeout(t) }, [])\n=======\n  const cells = Array(9).fill(null)\n>>>>>>> REPLACE\n"
+     ]
+    },
+    {
+     "pause_ms": 300
+    },
+    {
+     "check": {
+      "name": "the line is there and the app throws no more",
+      "script": "return !!h.find(/^Made by voice$/)"
+     }
+    },
+    {
+     "call": "quick_edit",
+     "args": {
+      "instruction": "make the status text smaller"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\n  .app { min-height: 100%; display: grid; place-items: center; }\n=======\n  .app { min-height: 100%; display: none; place-items: center; }\n>>>>>>> REPLACE\n",
+      "<<<<<<< SEARCH\n  .app { min-height: 100%; display: none; place-items: center; }\n=======\n  .app { min-height: 100%; display: grid; place-items: center; }\n>>>>>>> REPLACE\n<<<<<<< SEARCH\n  .status { text-align: center; margin-top: 16px; font-size: 20px; }\n=======\n  .status { text-align: center; margin-top: 16px; font-size: 16px; }\n>>>>>>> REPLACE\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "the page came back from blank, status smaller",
+      "script": "const e = h.find(/^Tic-tac-toe$/); return !!e && parseFloat(getComputedStyle(e).fontSize) === 16"
+     }
+    },
+    {
+     "call": "build",
+     "args": {
+      "instruction": "add a footer saying Thanks for playing"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\n        <p className=\"made\">Made by voice</p>\n=======\n        <p className=\"made\">Made by voice</p>\n        <footer>Bye</footer>\n>>>>>>> REPLACE\n",
+      "NONE: cannot do it"
+     ],
+     "judge": [
+      "NO: The app does not show \"Thanks for playing\" anywhere.",
+      "NO: The app does not show \"Thanks for playing\" anywhere."
+     ]
+    },
+    {
+     "check": {
+      "name": "what the first answer did is still on screen",
+      "script": "return !!h.find(/^Bye$/)"
+     }
+    },
+    {
+     "call": "quick_edit",
+     "args": {
+      "instruction": "make the title red"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\n  .status { text-align: center; margin-top: 16px; font-size: 16px; }\n=======\n  .status { text-align: center; margin-top: 16px; font-size: 16px; }\n  .nothing { color: red; }\n>>>>>>> REPLACE\n",
+      "<<<<<<< SEARCH\n  .nothing { color: red; }\n=======\n  .title { color: #cc0000; }\n>>>>>>> REPLACE\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "the title is red after the retry",
+      "script": "const [r, g] = h.rgb(h.color(h.find(/^Run log$/))); return r > 150 && g < 60"
+     }
+    },
+    {
+     "call": "look",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "name": "late-error-react",
+   "target": "react",
+   "stub_target": "react",
+   "mode": "code",
+   "edit_model": "stub",
+   "source": {
+    "fixture": "board"
+   },
+   "steps": [
+    {
+     "call": "build",
+     "args": {
+      "instruction": "make the board follow the pointer"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\n            <button key={i} className=\"cell\">{c}</button>\n=======\n            <button key={i} className=\"cell\" onMouseMove={() => track(i)}>{c}</button>\n>>>>>>> REPLACE\n",
+      "<<<<<<< SEARCH\n  const cells = Array(9).fill(null)\n=======\n  const cells = Array(9).fill(null)\n  const [seen, setSeen] = React.useState(null)\n  const track = i => setSeen(i)\n>>>>>>> REPLACE\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "43 mouse moves over a cell, each throwing",
+      "script": "const g = h.grid(9); for (let i = 0; i < 43; i++) g[0].dispatchEvent(new MouseEvent(\"mousemove\", { bubbles: true })); return true"
+     }
+    },
+    {
+     "pause_ms": 3000
+    },
+    {
+     "check": {
+      "name": "after the automatic repair, moving over a cell throws nothing",
+      "script": "const g = h.grid(9); if (!g) return false; g[0].dispatchEvent(new MouseEvent(\"mousemove\", { bubbles: true })); await h.wait(50); return { ok: SKY.errorsSince.size === 0, detail: [...SKY.errorsSince.keys()].join(\"; \") }"
+     }
+    },
+    {
+     "call": "look",
+     "args": {}
+    }
+   ]
+  },
+  {
+   "name": "check-cases-react",
+   "target": "react",
+   "stub_target": "react",
+   "mode": "code",
+   "edit_model": "stub",
+   "source": {
+    "fixture": "board-playable"
+   },
+   "steps": [
+    {
+     "call": "build",
+     "args": {
+      "instruction": "ask before starting a new game"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\n  .status { text-align: center; margin-top: 16px; font-size: 20px; }\n=======\n  .status { text-align: center; margin-top: 16px; font-size: 20px; }\n  .dim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.5); }\n>>>>>>> REPLACE\n<<<<<<< SEARCH\n        <p className=\"status\">\n=======\n        <div className=\"dim\" />\n        <p className=\"status\">\n>>>>>>> REPLACE\n",
+      "<<<<<<< SEARCH\n        <div className=\"dim\" />\n=======\n        <div className=\"dim\"><p className=\"ask\">Start a new game?</p><button>Yes</button></div>\n>>>>>>> REPLACE\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "the dialog shows its question after the retry",
+      "script": "return !!h.find(/Start a new game/)"
+     }
+    },
+    {
+     "call": "build",
+     "args": {
+      "instruction": "fix the winner check so diagonals count"
+     },
+     "stub": [
+      "<<<<<<< SEARCH\nconst LINES = [[0, 1, 2],\n=======\nconst LINES = [[0, 1, 2], // rows, columns and both diagonals\n \n>>>>>>> REPLACE\n"
+     ]
+    },
+    {
+     "check": {
+      "name": "the board is still there",
+      "script": "return !!h.grid(9)"
+     }
+    }
+   ]
+  }
+ ]
+}

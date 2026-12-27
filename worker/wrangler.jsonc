@@ -1,0 +1,14 @@
+// The shared-pages Worker. Deploy it to your own Cloudflare account (docs/how-it-works.md, "Sharing an app"):
+//   cd worker && npx wrangler deploy && npx wrangler secret put SHARE_SECRET
+// The name is the first part of its address (<name>.<your subdomain>.workers.dev); change it as you like. The KV
+// namespace is created on the first deploy. No account id or custom domain is kept here.
+{
+  "name": "shared-pages",
+  "main": "worker.mjs",
+  "compatibility_date": "2026-11-01",
+  "workers_dev": true,
+  "keep_names": false,
+  "preview_urls": false,
+  "kv_namespaces": [{ "binding": "PAGES" }],
+  "observability": { "enabled": false }
+}

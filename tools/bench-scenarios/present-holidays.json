@@ -1,0 +1,22 @@
+{
+ "name": "present-holidays",
+ "about": "An answer shown next to a spoken one (present): upcoming public holidays, read live from Nager.Date. Real models only.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "build",
+   "args": {
+    "instruction": "show a list of the next five public holidays in the United States (date and name), read live from the Nager.Date API (https://date.nager.at/api/v3/NextPublicHolidays/US, no key)",
+    "present": true
+   }
+  },
+  {
+   "check": {
+    "name": "a list of dated holidays appears",
+    "script": "const wait = async (ok, ms) => { for (let i = 0; i < ms / 250 && !ok(); i++) await h.wait(250) }\nconst n = () => (h.pageText().match(/\\b20\\d\\d-\\d\\d-\\d\\d\\b|\\b(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\\.? \\d{1,2}\\b|\\b\\d{1,2} (?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)/g) || []).length\nawait wait(() => n() >= 3, 12000)\nreturn { ok: n() >= 3, detail: n() + ' dates: ' + h.pageText().slice(0, 120) }"
+   }
+  }
+ ]
+}

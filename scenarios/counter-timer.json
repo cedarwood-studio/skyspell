@@ -1,0 +1,45 @@
+{
+ "name": "counter-timer",
+ "about": "Build a counter from nothing, use it, then add a countdown timer while the count is live.",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make a counter: a big number starting at 0, with plus and minus buttons and a reset button"
+   }
+  },
+  {
+   "check": {
+    "name": "plus and minus change the number",
+    "script": "const btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst plus = btn(/^(\\+|plus|increase|increment)$/i), minus = btn(/^(-|−|–|minus|decrease|decrement)$/i)\nif (!plus || !minus) return { ok: false, detail: 'buttons missing: ' + h.pageText().slice(0, 100) }\nawait h.click(plus); await h.click(plus); await h.click(plus); await h.click(minus); await h.wait(40)\nconst two = h.all('*').some(e => h.visible(e) && h.text(e) === '2')\nreturn { ok: two, detail: h.pageText().slice(0, 100) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a timer under it: a Start button counts down from 3 seconds, showing the seconds left, and shows Time's up at zero"
+   }
+  },
+  {
+   "check": {
+    "name": "the count survives the behavior edit (state kept)",
+    "script": "return { ok: h.all('*').some(e => h.visible(e) && h.text(e) === '2'), detail: h.pageText().slice(0, 100) }"
+   }
+  },
+  {
+   "check": {
+    "name": "the timer counts down to time is up",
+    "script": "const btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst start = btn(/^start\\b/i); if (!start) return { ok: false, detail: 'no Start button' }\nawait h.click(start); await h.wait(1300); const mid = h.pageText()\nawait h.wait(2700)\nreturn { ok: /(^|\\D)[12](\\D|$)/.test(mid) && /time.?s up/i.test(h.pageText()), detail: mid.slice(-60) + ' / ' + h.pageText().slice(-60) }"
+   }
+  },
+  {
+   "check": {
+    "name": "reset sets the count to 0",
+    "script": "const btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).find(e => re.test((h.text(e) || e.value || '').trim()))\nconst r = btn(/^reset$/i); if (!r) return { ok: false, detail: 'no Reset button' }\nawait h.click(r); await h.wait(40)\nreturn { ok: h.all('*').some(e => h.visible(e) && h.text(e) === '0'), detail: h.pageText().slice(0, 80) }"
+   }
+  }
+ ]
+}

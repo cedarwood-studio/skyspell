@@ -1,0 +1,45 @@
+{
+ "name": "bake-game",
+ "about": "A paddle and ball canvas game, then pause, then speed-up with a speed readout. Real models only (tools/model-bench.mjs, the \"preset\" candidates).",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make a small canvas game: a paddle at the bottom that the left and right arrow keys move, a ball that bounces off the walls and the paddle, a score that goes up each time the ball hits the paddle, and a Start button"
+   }
+  },
+  {
+   "check": {
+    "name": "a canvas that animates after Start, and the arrow keys do not break it",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).filter(e => re.test((h.text(e) || e.value || e.getAttribute('aria-label') || '').trim())).sort((a, b) => h.text(a).length - h.text(b).length)[0]\nconst near = e => { for (let p = e.parentElement; p && p !== document.body && p.querySelectorAll('input, select').length === 1; p = p.parentElement) { const t = h.text(p); if (/[a-z]{2}/i.test(t)) return t.slice(0, 80) } return '' }\nconst labelOf = e => [e.name, e.id, e.placeholder, e.getAttribute('aria-label'), e.labels?.[0]?.textContent, near(e)].join(' ')\nconst field = re => h.all('input, select').filter(h.visible).find(e => !/button|submit|checkbox|radio/.test(e.type) && re.test(labelOf(e)))\nconst nums = s => (String(s).match(/-?\\d[\\d,]*\\.?\\d*/g) || []).map(x => +x.replace(/,/g, ''))\nconst cv = h.all('canvas').filter(h.visible).sort((a, b) => b.width * b.height - a.width * a.height)[0]\nif (!cv || cv.width < 200) return { ok: false, detail: 'no canvas: ' + h.pageText().slice(0, 100) }\nconst snap = () => cv.toDataURL()\nconst press = async (key, ms) => { for (const t of [window, document, cv]) t.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true })); await h.wait(ms); for (const t of [window, document, cv]) t.dispatchEvent(new KeyboardEvent('keyup', { key, code: key, bubbles: true })) }\nconst start = async () => { const s = btn(/^(start|play|start game|restart|new game|play again)$/i); if (s) await h.click(s); await h.wait(150) }\nawait start(); const a = snap(); await h.wait(500); const b = snap(); await press('ArrowLeft', 300); await h.wait(100); const c = snap()\nreturn { ok: a !== b && b !== c, detail: 'frames differ: ' + (a !== b) + ', after keys: ' + (b !== c) + '; text: ' + h.pageText().slice(0, 80) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a Pause button that freezes the game, and pressing it again resumes"
+   }
+  },
+  {
+   "check": {
+    "name": "Pause freezes the canvas and a second press resumes it",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).filter(e => re.test((h.text(e) || e.value || e.getAttribute('aria-label') || '').trim())).sort((a, b) => h.text(a).length - h.text(b).length)[0]\nconst near = e => { for (let p = e.parentElement; p && p !== document.body && p.querySelectorAll('input, select').length === 1; p = p.parentElement) { const t = h.text(p); if (/[a-z]{2}/i.test(t)) return t.slice(0, 80) } return '' }\nconst labelOf = e => [e.name, e.id, e.placeholder, e.getAttribute('aria-label'), e.labels?.[0]?.textContent, near(e)].join(' ')\nconst field = re => h.all('input, select').filter(h.visible).find(e => !/button|submit|checkbox|radio/.test(e.type) && re.test(labelOf(e)))\nconst nums = s => (String(s).match(/-?\\d[\\d,]*\\.?\\d*/g) || []).map(x => +x.replace(/,/g, ''))\nconst cv = h.all('canvas').filter(h.visible).sort((a, b) => b.width * b.height - a.width * a.height)[0]\nif (!cv || cv.width < 200) return { ok: false, detail: 'no canvas: ' + h.pageText().slice(0, 100) }\nconst snap = () => cv.toDataURL()\nconst press = async (key, ms) => { for (const t of [window, document, cv]) t.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true })); await h.wait(ms); for (const t of [window, document, cv]) t.dispatchEvent(new KeyboardEvent('keyup', { key, code: key, bubbles: true })) }\nconst start = async () => { const s = btn(/^(start|play|start game|restart|new game|play again)$/i); if (s) await h.click(s); await h.wait(150) }\nawait start(); await h.wait(300)\nconst p = btn(/^[^a-z0-9]{0,3}\\s*(pause|❚❚|⏸️?)$/i); if (!p) return { ok: false, detail: 'no Pause button: ' + h.pageText().slice(0, 100) }\nawait h.click(p); await h.wait(120); const a = snap(); await h.wait(400); const b = snap()\nconst q = btn(/^[^a-z0-9]{0,3}\\s*(resume|pause|play|continue|unpause|▶️?)$/i) || p; await h.click(q); await h.wait(400); const c = snap()\nreturn { ok: a === b && b !== c, detail: 'frozen: ' + (a === b) + ', resumed: ' + (b !== c) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make the ball speed up a little each time it hits the paddle, and show the current speed as text under the game"
+   }
+  },
+  {
+   "check": {
+    "name": "a speed readout as text, and the game still runs",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).filter(e => re.test((h.text(e) || e.value || e.getAttribute('aria-label') || '').trim())).sort((a, b) => h.text(a).length - h.text(b).length)[0]\nconst near = e => { for (let p = e.parentElement; p && p !== document.body && p.querySelectorAll('input, select').length === 1; p = p.parentElement) { const t = h.text(p); if (/[a-z]{2}/i.test(t)) return t.slice(0, 80) } return '' }\nconst labelOf = e => [e.name, e.id, e.placeholder, e.getAttribute('aria-label'), e.labels?.[0]?.textContent, near(e)].join(' ')\nconst field = re => h.all('input, select').filter(h.visible).find(e => !/button|submit|checkbox|radio/.test(e.type) && re.test(labelOf(e)))\nconst nums = s => (String(s).match(/-?\\d[\\d,]*\\.?\\d*/g) || []).map(x => +x.replace(/,/g, ''))\nconst cv = h.all('canvas').filter(h.visible).sort((a, b) => b.width * b.height - a.width * a.height)[0]\nif (!cv || cv.width < 200) return { ok: false, detail: 'no canvas: ' + h.pageText().slice(0, 100) }\nconst snap = () => cv.toDataURL()\nconst press = async (key, ms) => { for (const t of [window, document, cv]) t.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, bubbles: true })); await h.wait(ms); for (const t of [window, document, cv]) t.dispatchEvent(new KeyboardEvent('keyup', { key, code: key, bubbles: true })) }\nconst start = async () => { const s = btn(/^(start|play|start game|restart|new game|play again)$/i); if (s) await h.click(s); await h.wait(150) }\nawait start(); const a = snap(); await h.wait(400); const b = snap()\nconst s = h.find(/speed/i); const n = s ? nums(h.text(s) + ' ' + h.text(s.parentElement).slice(0, 60)) : []\nreturn { ok: !!s && n.length > 0 && a !== b, detail: 'speed text: ' + (s ? h.text(s).slice(0, 40) : 'none') + ', runs: ' + (a !== b) }"
+   }
+  }
+ ]
+}

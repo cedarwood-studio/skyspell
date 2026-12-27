@@ -1,0 +1,45 @@
+{
+ "name": "bake-tip",
+ "about": "A tip calculator, then a round-up button, then a dark look. Real models only (tools/model-bench.mjs, the \"preset\" candidates).",
+ "mode": "code",
+ "edit_model": "real",
+ "source": "starter",
+ "steps": [
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make a tip calculator: a bill amount, tip buttons for 10%, 15% and 20%, and the number of people; show the tip, the total and the amount per person"
+   }
+  },
+  {
+   "check": {
+    "name": "bill 100, 20%, 4 people gives tip 20, total 120, 30 each",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).filter(e => re.test((h.text(e) || e.value || e.getAttribute('aria-label') || '').trim())).sort((a, b) => h.text(a).length - h.text(b).length)[0]\nconst near = e => { for (let p = e.parentElement; p && p !== document.body && p.querySelectorAll('input, select').length === 1; p = p.parentElement) { const t = h.text(p); if (/[a-z]{2}/i.test(t)) return t.slice(0, 80) } return '' }\nconst labelOf = e => [e.name, e.id, e.placeholder, e.getAttribute('aria-label'), e.labels?.[0]?.textContent, near(e)].join(' ')\nconst field = re => h.all('input, select').filter(h.visible).find(e => !/button|submit|checkbox|radio/.test(e.type) && re.test(labelOf(e)))\nconst nums = s => (String(s).match(/-?\\d[\\d,]*\\.?\\d*/g) || []).map(x => +x.replace(/,/g, ''))\nconst bill = field(/bill|amount|subtotal|check/i), pin = field(/people|person|split|guests|diners|party/i)\nconst plus = btn(/^(\\+|＋|➕|increase.*|increment.*|add (one|a) (person|people).*|more people)$/i), minus = btn(/^(−|-|–|－|➖|decrease.*|decrement.*|remove (one|a) (person|people).*|fewer people)$/i)\nif (!bill || (!pin && !(plus && minus)) || bill === pin) return { ok: false, detail: 'fields missing: ' + h.pageText().slice(0, 120) }\nconst peopleNow = () => { const between = [...plus.parentElement.children].find(e => e !== plus && e !== minus && /^\\s*\\d+\\s*$/.test(h.text(e) || e.value || '')); return between ? +(h.text(between) || between.value) : null }\nconst setPeople = async n => { if (pin) { setv(pin, String(n)); await h.wait(40); return } for (let i = 0; i < 25 && peopleNow() !== n; i++) { await h.click(peopleNow() < n ? plus : minus); await h.wait(20) } }\nsetv(bill, '100'); await h.wait(40); await setPeople(4)\nconst b = btn(/^20\\s*%$/); if (!b) return { ok: false, detail: 'no 20% button' }\nawait h.click(b); await h.wait(80)\nconst n = nums(h.pageText())\nreturn { ok: n.includes(120) && n.includes(30), detail: h.pageText().slice(0, 200) }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "add a Round up button that rounds the amount per person up to the next whole dollar"
+   }
+  },
+  {
+   "check": {
+    "name": "round up turns 38.33 each into 39",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).filter(e => re.test((h.text(e) || e.value || e.getAttribute('aria-label') || '').trim())).sort((a, b) => h.text(a).length - h.text(b).length)[0]\nconst near = e => { for (let p = e.parentElement; p && p !== document.body && p.querySelectorAll('input, select').length === 1; p = p.parentElement) { const t = h.text(p); if (/[a-z]{2}/i.test(t)) return t.slice(0, 80) } return '' }\nconst labelOf = e => [e.name, e.id, e.placeholder, e.getAttribute('aria-label'), e.labels?.[0]?.textContent, near(e)].join(' ')\nconst field = re => h.all('input, select').filter(h.visible).find(e => !/button|submit|checkbox|radio/.test(e.type) && re.test(labelOf(e)))\nconst nums = s => (String(s).match(/-?\\d[\\d,]*\\.?\\d*/g) || []).map(x => +x.replace(/,/g, ''))\nconst bill = field(/bill|amount|subtotal|check/i), pin = field(/people|person|split|guests|diners|party/i)\nconst plus = btn(/^(\\+|＋|➕|increase.*|increment.*|add (one|a) (person|people).*|more people)$/i), minus = btn(/^(−|-|–|－|➖|decrease.*|decrement.*|remove (one|a) (person|people).*|fewer people)$/i)\nif (!bill || (!pin && !(plus && minus)) || bill === pin) return { ok: false, detail: 'fields missing: ' + h.pageText().slice(0, 120) }\nconst peopleNow = () => { const between = [...plus.parentElement.children].find(e => e !== plus && e !== minus && /^\\s*\\d+\\s*$/.test(h.text(e) || e.value || '')); return between ? +(h.text(between) || between.value) : null }\nconst setPeople = async n => { if (pin) { setv(pin, String(n)); await h.wait(40); return } for (let i = 0; i < 25 && peopleNow() !== n; i++) { await h.click(peopleNow() < n ? plus : minus); await h.wait(20) } }\nsetv(bill, '100'); await h.wait(40); await setPeople(3)\nconst b = btn(/^15\\s*%$/); if (!b) return { ok: false, detail: 'no 15% button' }\nawait h.click(b); await h.wait(80)\nconst before = nums(h.pageText())\nconst r = btn(/round/i); if (!r) return { ok: false, detail: 'no Round up control' }\nconst box = r.localName === 'label' ? (r.querySelector('input') || document.getElementById(r.htmlFor) || r) : r\nawait h.click(box); await h.wait(80)\nconst after = nums(h.pageText())\nreturn { ok: before.includes(38.33) && after.includes(39), detail: 'before ' + before.slice(0, 12).join(' ') + ' | after ' + after.slice(0, 12).join(' ') }"
+   }
+  },
+  {
+   "call": "edit",
+   "args": {
+    "instruction": "make it dark: a dark background, light text, and a green highlight on the selected tip button"
+   }
+  },
+  {
+   "check": {
+    "name": "dark background, light text, and it still calculates",
+    "script": "const setv = (el, v) => { const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value'); d.set.call(el, v); el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }\nconst btn = re => h.all('button, a, [role=button], input[type=button], input[type=submit], label').filter(h.visible).filter(e => re.test((h.text(e) || e.value || e.getAttribute('aria-label') || '').trim())).sort((a, b) => h.text(a).length - h.text(b).length)[0]\nconst near = e => { for (let p = e.parentElement; p && p !== document.body && p.querySelectorAll('input, select').length === 1; p = p.parentElement) { const t = h.text(p); if (/[a-z]{2}/i.test(t)) return t.slice(0, 80) } return '' }\nconst labelOf = e => [e.name, e.id, e.placeholder, e.getAttribute('aria-label'), e.labels?.[0]?.textContent, near(e)].join(' ')\nconst field = re => h.all('input, select').filter(h.visible).find(e => !/button|submit|checkbox|radio/.test(e.type) && re.test(labelOf(e)))\nconst nums = s => (String(s).match(/-?\\d[\\d,]*\\.?\\d*/g) || []).map(x => +x.replace(/,/g, ''))\nconst bill = field(/bill|amount|subtotal|check/i), pin = field(/people|person|split|guests|diners|party/i)\nconst plus = btn(/^(\\+|＋|➕|increase.*|increment.*|add (one|a) (person|people).*|more people)$/i), minus = btn(/^(−|-|–|－|➖|decrease.*|decrement.*|remove (one|a) (person|people).*|fewer people)$/i)\nif (!bill || (!pin && !(plus && minus)) || bill === pin) return { ok: false, detail: 'fields missing: ' + h.pageText().slice(0, 120) }\nconst peopleNow = () => { const between = [...plus.parentElement.children].find(e => e !== plus && e !== minus && /^\\s*\\d+\\s*$/.test(h.text(e) || e.value || '')); return between ? +(h.text(between) || between.value) : null }\nconst setPeople = async n => { if (pin) { setv(pin, String(n)); await h.wait(40); return } for (let i = 0; i < 25 && peopleNow() !== n; i++) { await h.click(peopleNow() < n ? plus : minus); await h.wait(20) } }\nconst lum = s => { const [r, g, b, a = 1] = h.rgb(s); return a < 0.1 ? null : (0.299 * r + 0.587 * g + 0.114 * b) }\nlet bgL = null; for (let e = bill; e && bgL == null; e = e.parentElement) bgL = lum(h.bg(e))\nif (bgL == null) bgL = lum(h.bg(document.documentElement)) ?? 255\nconst big = h.all('body, body *').filter(h.visible).filter(e => { const r = e.getBoundingClientRect(); return r.width * r.height > innerWidth * innerHeight * 0.5 }).map(e => lum(h.bg(e))).filter(x => x != null)\nconst pageL = big.length ? big.at(-1) : bgL\nconst textL = Math.max(...h.all('h1, h2, h3, label, span, div, p').filter(h.visible).filter(e => /tip|total|per person|bill/i.test(h.text(e)) && h.text(e).length < 40).map(e => lum(h.color(e))).filter(x => x != null), 0)\nsetv(bill, '100'); await h.wait(40); await setPeople(4); await h.click(btn(/^20\\s*%$/)); await h.wait(80)\nconst n = nums(h.pageText())\nreturn { ok: pageL < 90 && textL > 150 && n.includes(120) && n.includes(30), detail: 'page ' + Math.round(pageL) + ', card ' + Math.round(bgL) + ', text ' + Math.round(textL) + ', numbers ' + n.slice(0, 10).join(' ') }"
+   }
+  }
+ ]
+}
