@@ -8,7 +8,7 @@ export function createReplayDraft({ $, send, toast, notice }) {
   const dlg = $('replayDlg')
   const clock = at => { const t = new Date(at); return isNaN(t) ? '' : t.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) }
   const since = (at, t0) => { const s = Math.max(0, Math.round((at - t0) / 1000)); return s < 3600 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : clock(at) }
-  const BY = { start: 'Start', build: 'Build', quick_edit: 'Quick change', edit: 'Change', land: 'Background job', change_of_mind: 'Change', undo: 'Undo', redo: 'Redo', repair: 'Automatic repair', now: 'As it is now' }
+  const BY = { start: 'Start', build: 'Build', quick_edit: 'Quick change', edit: 'Change', land: 'Background job', change_of_mind: 'Change', undo: 'Undo', redo: 'Redo', repair: 'Automatic repair', set_conventions: 'Units', now: 'As it is now' }
   const FROM = { said: 'what was said before it', typed: 'what was typed before it', request: 'the request as the builder got it' }
 
   function open(id) {

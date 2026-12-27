@@ -14,7 +14,7 @@ export type HoverPoint = { src: string, label: string, html: string, oid: string
 type ReplaySelection = { keep: number[], on: number[], captions: Record<number, string>, replies: number[], reply_text: Record<number, string>, from: number, to: number }
 
 export type PageMessage =
-  | { type: 'hello', target: string, source: string | null, voice?: { driver: string, muted: boolean, cid: string } | null }
+  | { type: 'hello', target: string, source: string | null, voice?: { driver: string, muted: boolean, cid: string } | null, zone?: string, locales?: string[] }
   | { type: 'target', target: string, source: string | null }
   | { type: 'start', driver: string, cid?: string, name?: string, muted?: boolean, scenario?: object }
   | { type: 'stop' }

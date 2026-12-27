@@ -18,6 +18,8 @@ import { MAX_BYTES as FILE_MAX_BYTES } from '../pipeline/files.ts'
 import { ReplayDriver } from '../live/scenario-driver.ts'
 import { SessionLog, listSessions } from '../store/transcript.ts'
 import { SavedApps } from '../store/saved.ts'
+import { ConventionsStore } from './conventions-store.ts'
+import { conventions as userConventions, conventionsLine, checkUserLocale } from '../locale.ts'
 import { Shares } from '../share/share.ts'
 import { replayCsp } from '../../worker/replay-page.mjs'
 import { resumeContext, defang } from '../live/resume.ts'
@@ -95,6 +97,7 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
   // the background, for example to pick a photo) comes back with it and finds its app, its Undo and its background job
   const byResume = new Map<string, Conn>()
   const saved = new SavedApps(cfg.state_dir, TARGETS)   // earlier apps, to load back (store/saved.ts)
+  const prefs = new ConventionsStore(cfg.state_dir)     // units and clock the user asked for (server/conventions-store.ts)
   const savedDir = saved.dir
   const shares = new Shares(cfg)   // apps the owner shared by link (share/share.ts)
   // which backend each helper runs on, and whose search (server/helpers.ts). A helper with none is turned off here, as the
@@ -243,7 +246,9 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
     // conductor (held for the next typed turn); and a background report, which a voice session says
     const notify = (text: string, long?: boolean) => (C.driver && !C.driver.done ? C.driver.note?.(text, long) : C.conductor?.note(text, long))
     const report = (text: string) => (C.driver && !C.driver.done ? C.driver.announce?.(text) : C.conductor?.announce(text))
-    const newCode = (source: string | null) => new TargetSession({ cfg, target: TARGETS[C.target], spend, readKey, send: toPage, stubs, stubOnly: false, activity, files: () => C.files,
+    // the user's date, time, clock and units for a model, from their browser's settings and their spoken preference (src/locale.ts)
+    const conventionsNow = () => conventionsLine(userConventions(C.userLocale, prefs.get()))
+    const newCode = (source: string | null) => new TargetSession({ cfg, target: TARGETS[C.target], spend, readKey, send: toPage, stubs, stubOnly: false, activity, files: () => C.files, conventions: conventionsNow,
       onModel: rec => C.slog?.write({ kind: 'model', ...rec }),
       // an answer taken back after it landed (pipeline/present.ts): the saved app and the router's list of landed changes follow
       onTakeBack: () => { landed.pop(); keep() },
@@ -303,7 +308,7 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
     // (what the team shows on the page also says whether a job is running, for the kept context: tracked)
     // (built in, agents/builtin-team.ts, it is the same Team with an agent loop in this process instead of Claude Code: server/helpers.ts plans which)
     const teamPlan = plan.team
-    const teamDeps: ConstructorParameters<typeof Team>[0] = { cfg, stateDir: cfg.state_dir, activity, toPage: m => { if (m?.type === 'team') tracked(m); toPage(m) }, log: rec => C.slog?.write(rec),
+    const teamDeps: ConstructorParameters<typeof Team>[0] = { cfg, stateDir: cfg.state_dir, activity, conventions: conventionsNow, toPage: m => { if (m?.type === 'team') tracked(m); toPage(m) }, log: rec => C.slog?.write(rec),
       images: () => (C.imgDir ? path.join(sessionsDir, C.imgDir) : null), imagesRoot: sessionsDir, files: () => (C.files.length ? C.files : null), filesDir: () => (C.filesDir ? path.join(sessionsDir, C.filesDir) : null),
       announce: text => { log(`background team: ${text.slice(0, 160)}`); jobLine(text); toPage({ type: 'team.said', text }); report(text) },
       // a job that finishes while the page is away lands when it comes back: landing renders it in the page's frame
@@ -315,13 +320,13 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
     const landing = new Map()   // a finished job's new version, by job id, until it lands
     // the thinking tool: one call at a time, a few per session, on the subscription (agents/think.ts)
     const tp = plan.think
-    const thinker: ThinkPort = C.thinker = !tp.on ? new NoThinker(cfg.off?.think || tp.why) : tp.backend === 'claude' ? new Thinker({ cfg, stateDir: cfg.state_dir, activity })
-      : new BuiltinThinker({ cfg, activity, ledger: spend, model: tp.model, key: readKey(cfg, { api_key_env: tp.key_env }), research: research(), stream: helperStubs.stream })
+    const thinker: ThinkPort = C.thinker = !tp.on ? new NoThinker(cfg.off?.think || tp.why) : tp.backend === 'claude' ? new Thinker({ cfg, stateDir: cfg.state_dir, activity, conventions: conventionsNow })
+      : new BuiltinThinker({ cfg, activity, ledger: spend, model: tp.model, key: readKey(cfg, { api_key_env: tp.key_env }), research: research(), stream: helperStubs.stream, conventions: conventionsNow })
 
     // ---------- typed words with the voice off: the text conductor (text-session.ts; who owns C.slog when is said there) ----------
     // (call, talkLine and replyWords are made below: reached when they run, as before)
     const { textSession, endText, currentTextLog } = createTextSession({ C, cfg, spend, readKey, sessionsDir, hub, team, activity, toPage, log,
-      call: c => call(c), resumeFor, talkLine: (who, text) => talkLine(who, text), replyWords: text => replyWords(text) })
+      call: c => call(c), resumeFor, conventions: conventionsNow, talkLine: (who, text) => talkLine(who, text), replyWords: text => replyWords(text) })
 
     // calls that finished after the voice session that made them ended, for the next one (finishedNotice)
     C.untold = []
@@ -431,10 +436,10 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
     const { demoLive, demoBegin, demoDrop, callWithDemo, demoRuns } = createDemoRun({ C, cfg, spend, readKey, byId, activity, hub, routing, toPage, notify, report, log })
 
     // ---------- the live driver: a voice session or a scripted replay (drivers.ts) ----------
-    const { startDriver, voiceOn, driverAway, voiceBack } = createDrivers({ C, cfg, spend, readKey, sessionsDir, scenariosDir: SCENARIOS, scenarioNames, nameApps, hub, team, thinker, stubs, landing, toPage, log, call, setTarget, endText, resumeFor, lead, replyWords, talkLine, remember })
+    const { startDriver, voiceOn, driverAway, voiceBack } = createDrivers({ C, cfg, spend, readKey, sessionsDir, scenariosDir: SCENARIOS, scenarioNames, nameApps, hub, team, thinker, stubs, landing, toPage, log, call, setTarget, endText, resumeFor, conventions: conventionsNow, lead, replyWords, talkLine, remember })
 
     // ---------- the tool executor behind the hub (tools.ts; withNotice above is in front of it) ----------
-    const { exec } = createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow })
+    const { exec } = createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow, setConventions: change => prefs.set(change) })
     // a stop or a switch of mode or kind of app: what was asked before it does not land after it
     function dropInFlight(reason: string) {
       hub.cancel(reason)
@@ -526,6 +531,8 @@ export function makeServer(cfg: LoadedConfig, opts: any = {}) {
       switch (m.type) {
         case 'hello': case 'target':
           const wasResumed = m.type === 'hello' && !!C.resumed
+          // the browser's time zone and languages (checked: a real zone, well-formed tags), for the user's conventions
+          if (m.type === 'hello') C.userLocale = checkUserLocale(m)
           if (m.type === 'hello') { toPage({ type: 'conn', id: C.id, resume: C.resume, resumed: wasResumed, hold_s: resumeMs / 1000 }); if (wasResumed && C.demo?.last) toPage(C.demo.last); C.resumed = false; activity.snapshot(); team.show(); toPage({ type: 'team.enabled', on: team.T.enabled }) }
           // (taken while a session runs too: the page has already switched its menu and frame, so a refusal left the server
           // building the old kind behind a page that showed another; setTarget stops what was running, and the session is told)

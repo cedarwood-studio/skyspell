@@ -81,6 +81,7 @@ Skyspell itself is free. The model vendors bill you for what you use, on your ow
 | Sites a helper reads | A request for one page from your computer's IP address, with no cookies and a user agent that names Skyspell | When a helper reads a page from its search results or one you named |
 | Anthropic, through your own Claude Code | The app's source and the request; the thinking tool also searches the web | Only if you choose Claude Code for a helper (`think.backend` or `team.backend` set to `claude`) |
 | Cloudflare, on your own account | The app you share and its replay | Only when you press Share |
+| Every model host above that gets a prompt | Your browser's time zone name and language list (as the date, time, clock and units to use), with the prompt; never a location | With every prompt to a voice, builder or thinking model |
 | Wikimedia Commons and the npm registry | Search words the edit model chooses, to find pictures and library versions, from your IP address | When the edit model asks for a lookup |
 | Sites the app itself uses | Your IP address and the app's requests (libraries, pictures, public data) | Whenever the app runs |
 | Cedarwood Studio | Nothing: there is no telemetry and no account | Never |

@@ -25,7 +25,8 @@ export async function start(host, extra = {}, state = null, opts = {}) {
 // a page: the socket, answering each final version with a render and an outline, as the real page does. opts:
 // resume (the token a page that comes back names), source (the version it says it shows), headers (other identity),
 // voice (what its hello says of Talk: { driver, muted, cid } while it is on), settled(m) (more fields for an answer's settled
-// outline: the requests that failed), onFinal(m, ws) (called with each final version, to send more as the frame would)
+// outline: the requests that failed), onFinal(m, ws) (called with each final version, to send more as the frame would),
+// hello (more fields for its hello: the browser's zone and locales)
 export async function page(S, opts = {}) {
   const ws = new WebSocket(`${S.base.replace('http', 'ws')}/api/live${opts.resume ? `?r=${opts.resume}` : ''}`, { headers: opts.headers || S.h })
   const got = []
@@ -65,7 +66,7 @@ export async function page(S, opts = {}) {
     const t = setTimeout(() => reject(new Error(`timed out waiting (${got.map(m => m.type).join(',')})`)), ms)
     waiters.push({ test, resolve: m => { clearTimeout(t); resolve(m) } })
   })
-  ws.send(JSON.stringify({ type: 'hello', target: 'react', source: opts.source ?? null, ...(opts.voice ? { voice: opts.voice } : {}) }))
+  ws.send(JSON.stringify({ type: 'hello', target: 'react', source: opts.source ?? null, ...(opts.voice ? { voice: opts.voice } : {}), ...(opts.hello || {}) }))
   await P.wait(m => m.type === 'conn')
   return P
 }

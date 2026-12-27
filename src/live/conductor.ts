@@ -11,7 +11,7 @@
 // results) is kept for the next turn, MAX_KEEP messages; after a voice session it starts again from the summary every
 // voice session starts from (live/resume.ts), which holds what was said and typed in between.
 import { toolsFor } from './hub.ts'
-import { TOOL_POLICY } from './voice.ts'
+import { TOOL_POLICY, withConventions } from './voice.ts'
 import { costOf, postChat, estimateUsage } from '../pipeline/models.ts'
 import type { ChatMessage, ChatModel, Usage } from '../pipeline/models.ts'
 import type { Config, ConductorSettings, LookPicture, ModelSettings, RawConfig, VoiceBackend, VoiceSettings } from '../config/types.ts'
@@ -25,7 +25,7 @@ type Picture = { mime: string, data: string }
 type Reply = { done: boolean, error?: boolean, budget?: boolean, usd?: number }
 type ConductorIO = {
   call(c: { id: string, name: string, args: object, via: string }): Promise<{ summary?: string } | null | undefined>,
-  resume?(): string, reply(text: string, o: Reply): void, log(): { write(line: Record<string, unknown>): void } | null,
+  resume?(): string, conventions?(): string, reply(text: string, o: Reply): void, log(): { write(line: Record<string, unknown>): void } | null,
   activity?: { start(kind: string, info: { label: string }): () => void } | null,
 }
 type Spend = { check(provider: string | undefined, usd: number): string | null, add(provider: string | undefined, usd: number, purpose: string): void }
@@ -187,7 +187,7 @@ export class TextConductor {
         }
         const stop = this.io.activity?.start('fast', { label: `text: ${this.P.model}` })
         let r
-        try { r = await streamTools(this.P, key, [{ role: 'system', content: CONDUCTOR_INSTRUCTIONS }, ...this.messages], chatTools(toolsFor(this.cfg)), t => this.io.reply(t, { done: false }), ac.signal) }
+        try { r = await streamTools(this.P, key, [{ role: 'system', content: withConventions(CONDUCTOR_INSTRUCTIONS, () => this.io.conventions?.() || '') }, ...this.messages], chatTools(toolsFor(this.cfg)), t => this.io.reply(t, { done: false }), ac.signal) }
         finally { stop?.() }
         const c = costOf(this.cfg, r.usage, this.P)
         usd += c; this.spend.add(this.P.provider, c, `text conductor (${this.P.model})`)

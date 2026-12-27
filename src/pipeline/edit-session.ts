@@ -21,6 +21,7 @@ import { judgeRules, judgePrompt, parseJudge, JUDGE_SYSTEM, fenceOutline, sameLo
 import { parseLookups, runLookups, fenceLookups, LOOKUP_RULE, subjectPlaceholders, PICTURES_REQUEST } from './lookup.ts'
 import { kindOfTier } from './activity.ts'
 import { retryBlock, planBlock, Ladder } from './escalate.ts'
+import { conventions as userConventions, conventionsLine } from '../locale.ts'
 
 // The settings a session reads: every tier has an address and a model (loadConfig starts each from the defaults' patch)
 type SessionConfig = Omit<Config, 'code_tiers'> & { code_tiers: Record<string, Tier> }
@@ -102,6 +103,8 @@ type Spend = { check(provider: string | undefined, usd: number): string | null, 
 type SessionDeps = {
   cfg: SessionConfig, target: Target, spend: Spend, readKey: (cfg: SessionConfig, P: ModelSettings) => string | null | undefined, send: (m: ServerMessage) => void,
   stubs?: Stubs, stubOnly?: boolean, stubDelay?: number, activity?: Activity, files?: () => Files, lookup?: (list: Lookup[]) => Promise<string>, outline_wait_ms?: number,
+  // the line that tells a model the user's date, time, clock and units (src/locale.ts conventionsLine), read at each request
+  conventions?: () => string,
   onModel?: (rec: Rec) => void, onCheck?: (rec: Rec) => void, onTakeBack?: () => void, onPointsCleared?: () => void,
   onLateError?: (acc: Accepted, msg: string, code: TargetSession) => void,
   // a change that landed with random placeholder photos for what the request names (lookup.ts subjectPlaceholders)
@@ -125,11 +128,13 @@ const cap = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '...' : s)
 
 // The user message: recent requests, the document, the pointed elements and the error to fix, if any.
 export const QUICK_RULE = 'This is a quick change: make only the change asked for, with the smallest edits that do it (a few small blocks). Never write the whole file or document (no FILE block). If small edits cannot do it, answer with exactly one line: NONE: needs build'
-export function buildCodePrompt({ instruction, source, file = 'App.jsx', pointed = [], history = [], error = null, purpose = 'edit', why = '', hint = '', layout = '', keyed = false, markupOf = null, outline = '', quick = false, lookup = false, found = null, appendix = '', image = null, notes = null, files = null, retry = null, plan = null, present = null }: {
+export function buildCodePrompt({ instruction, source, file = 'App.jsx', pointed = [], history = [], error = null, purpose = 'edit', why = '', hint = '', layout = '', keyed = false, markupOf = null, outline = '', quick = false, lookup = false, found = null, appendix = '', image = null, notes = null, files = null, retry = null, plan = null, present = null, conventions = conventionsLine(userConventions(null)) }: {
   instruction: string, source: string, file?: string, pointed?: Pointed[], history?: (string | undefined)[], error?: string | null, purpose?: Purpose, why?: string, hint?: string,
   layout?: string, keyed?: boolean, markupOf?: ((source: string, k: number) => string) | null, outline?: string, quick?: boolean, lookup?: boolean, found?: string | null,
-  appendix?: string, image?: Shot | null, notes?: Notes | null, files?: Files | null, retry?: Retry | null, plan?: string | null, present?: Present | null }) {
+  appendix?: string, image?: Shot | null, notes?: Notes | null, files?: Files | null, retry?: Retry | null, plan?: string | null, present?: Present | null, conventions?: string }) {
   const L = []
+  // the user's date, time, clock and units (src/locale.ts): what a page shows and the services it asks use them
+  if (conventions) L.push(conventions, '')
   const what = keyed ? 'document' : 'file'
   if (history.length) { L.push('Earlier requests in this session, oldest first:'); for (const h of history.slice(-6)) L.push(`- ${cap(one(h), 200)}`); L.push('') }
   L.push(`Current ${what} (${file}):`, source, '')
@@ -156,10 +161,10 @@ export function buildCodePrompt({ instruction, source, file = 'App.jsx', pointed
   // a request asked again (or a fast attempt that just failed): the earlier attempts and what was wrong, and on the
   // second repeat the thinking tool's advice (pipeline/escalate.ts); with every part of the request, the repair included
   // an answer shown next to a spoken one (pipeline/present.ts)
-  // (with today's date: "next year's" and "this week's" were asked of services with the model's own idea of the year)
+  // (with today's date, the user's, from the conventions line: "next year's" and "this week's" were asked of services with the model's own idea of the year)
   // (one whose data was researched on the web first has it written in, with its date and sources: pipeline/researched.ts)
   if (present?.researched && ['edit', 'full', 'check', 'repair'].includes(purpose)) L.push('', researchedRule(present.researched), '', researchedBlock(present.researched))
-  else if (present && ['edit', 'full', 'check', 'repair'].includes(purpose)) L.push('', PRESENT_RULE, `Today's date is ${new Date().toISOString().slice(0, 10)}; in the page, work dates out from new Date().`, ...(present.facts ? ['', factsBlock(present.facts)] : []))
+  else if (present && ['edit', 'full', 'check', 'repair'].includes(purpose)) L.push('', PRESENT_RULE, 'Today\'s date is in the user\'s conventions above; in the page, work dates out from new Date() (it runs in the user\'s browser, in their time zone).', ...(present.facts ? ['', factsBlock(present.facts)] : []))
   // (the retry of an answer whose data did not load: retry, below, says what failed)
   const presentAfter = present?.after === 'last' ? PRESENT_LAST : present?.after === 'source' ? PRESENT_RETRY : ''
   if (retry) L.push('', retryBlock(retry))
@@ -279,7 +284,7 @@ export class TargetSession {
   // what server.ts hands in (SessionDeps)
   declare cfg: SessionConfig; declare target: Target; declare spend: Spend; declare readKey: SessionDeps['readKey']; declare send: (m: ServerMessage) => void
   declare stubs?: Stubs; declare stubOnly?: boolean; declare stubDelay?: number; declare activity?: Activity; declare files?: () => Files
-  declare lookup?: (list: Lookup[]) => Promise<string>; declare outline_wait_ms?: number
+  declare lookup?: (list: Lookup[]) => Promise<string>; declare outline_wait_ms?: number; declare conventions?: () => string
   declare onModel?: (rec: Rec) => void; declare onCheck?: (rec: Rec) => void; declare onTakeBack?: () => void; declare onPointsCleared?: () => void
   declare onLateError?: (acc: Accepted, msg: string, code: TargetSession) => void
   declare onPlaceholders?: (urls: string[], code: TargetSession) => void; declare placeholderFix?: { source: string, urls: string[] } | null
@@ -636,7 +641,7 @@ export class TargetSession {
     // a screenshot goes with the edit, the retry after the check and the whole-file fallback, to the vision tier only (the
     // other tiers' models may not read images); a repair is about an error, not the picture
     const image = this.curImage && P === this.tier('vision') && ['edit', 'full', 'check'].includes(purpose) ? this.curImage : null
-    const prompt = buildCodePrompt({ instruction, source: base, file: this.target.file, pointed, history: this.instructions, error: purpose === 'edit' ? this.lastError : null, purpose, why, hint, layout: this.layout, keyed, markupOf: this.target.markupOf, outline, quick, lookup, found, appendix: this.appendix || '', image, notes: quick ? null : this.teamNotes, files: this.curFiles, retry: this.curEscalate?.retry || null, plan: this.curEscalate?.plan || null, present: this.curPresent })
+    const prompt = buildCodePrompt({ instruction, source: base, file: this.target.file, pointed, history: this.instructions, error: purpose === 'edit' ? this.lastError : null, purpose, why, hint, layout: this.layout, keyed, markupOf: this.target.markupOf, outline, quick, lookup, found, appendix: this.appendix || '', image, notes: quick ? null : this.teamNotes, files: this.curFiles, retry: this.curEscalate?.retry || null, plan: this.curEscalate?.plan || null, present: this.curPresent, ...(this.conventions ? { conventions: this.conventions() } : {}) })
     let src = base
     const results: Result[] = []
     const started = performance.now()

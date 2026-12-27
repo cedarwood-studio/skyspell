@@ -4,6 +4,7 @@
 import type { WebSocket } from 'ws'
 import type { Hub } from '../live/hub.ts'
 import type { VOICES } from '../live/voice.ts'
+import type { UserLocale } from '../locale.ts'
 import type { ReplayDriver } from '../live/scenario-driver.ts'
 import type { TextConductor } from '../live/conductor.ts'
 import type { TargetSession } from '../pipeline/edit-session.ts'
@@ -32,6 +33,8 @@ export type Lead = { words: string, typed: boolean }
 export type Conn = {
   // identity and socket
   id: string, login: string | null, page: WebSocket, resume: string, detachedAt: number, resumed?: boolean, awaitingHello?: boolean,
+  // the browser's time zone and languages from its hello, checked (src/locale.ts)
+  userLocale?: Partial<UserLocale>,
   attachWaiters: { resolve: (v?: unknown) => void, reject: (e: Error) => void }[], graceTimer?: NodeJS.Timeout,
   // the app of each kind
   target: string, codes: Record<string, TargetSession>, code: TargetSession | null,

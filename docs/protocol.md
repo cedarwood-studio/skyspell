@@ -91,7 +91,7 @@ Senders are in `public/`; handlers are in server.ts:onMessage unless noted. onMe
 
 | `type` | Fields | When sent | Sender | Handler |
 |---|---|---|---|---|
-| `hello` | `target: string`, `source: string \| null` (the draft kept in localStorage; cut to 200000), `voice: { driver: string, muted: boolean, cid: string } \| null` | socket open | app.js:connect | `conn` and the rest of "First messages"; `setTarget`; `voiceBack` |
+| `hello` | `target: string`, `source: string \| null` (the draft kept in localStorage; cut to 200000), `voice: { driver: string, muted: boolean, cid: string } \| null`, `zone?: string` (the browser's time zone, `Intl.DateTimeFormat().resolvedOptions().timeZone`, cut to 64), `locales?: string[]` (`navigator.languages`, at most 8, each cut to 35) | socket open | app.js:connect | `conn` and the rest of "First messages"; `setTarget`; `voiceBack`; the zone and locales are checked (locale.ts:checkUserLocale: a zone this server's ICU knows, well-formed language tags, at most 8) and kept as `C.userLocale`; absent or refused, the server's zone and `en-US` stand in |
 | `target` | `target: string`, `source: string \| null` | the kind of app is changed in the selector | app.js:setTarget | `setTarget` (server.ts), which stops what is running; while a session runs, the session is told of the switch |
 | `start` | `driver: string` (a provider id, or `'replay'`), `cid: string` (cut to 20), `name?: string` (replay: a scenario or session file name). Read but never sent by the page: `muted?: boolean`, `scenario?: object` | Talk pressed (voice); `window.skyspell.replay(name)` (replay); `window.skyspell.start(m)` (test hook, any fields) | app.js:voiceOn, app.js | startDriver |
 | `stop` | none | Talk pressed off; `pagehide` | app.js:voiceOff | |

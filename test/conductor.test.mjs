@@ -177,8 +177,9 @@ test('voice off: the conductor chooses the tool and writes the instruction, answ
     assert.equal(await type('make it look more professional'), 'Done.')
     const first = conductorCalls()[0]
     // (no think: this server has no Google, OpenAI or OpenRouter key, so no thinking backend, and the tool is not offered)
-    assert.deepEqual(first.tools.map(t => t.function.name).sort(), ['approve', 'build', 'change_of_mind', 'look', 'new', 'point', 'quick_edit', 'redo', 'undo'])
-    assert.equal(first.messages[0].content, CONDUCTOR_INSTRUCTIONS)
+    assert.deepEqual(first.tools.map(t => t.function.name).sort(), ['approve', 'build', 'change_of_mind', 'look', 'new', 'point', 'quick_edit', 'redo', 'set_conventions', 'undo'])
+    // (its standing instructions, then the user's conventions: src/locale.ts)
+    assert.ok(first.messages[0].content.startsWith(`${CONDUCTOR_INSTRUCTIONS}\n\nThe user's conventions (their browser's settings): it is `), first.messages[0].content.slice(-400))
     const built = host.seen.find(r => r.model === 'fake-builder')
     assert.ok(built, 'the builder was called')
     assert.match(JSON.stringify(built.user), /Request: Restyle the app to look more professional: a calm palette/)

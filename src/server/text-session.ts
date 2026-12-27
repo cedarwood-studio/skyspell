@@ -22,9 +22,9 @@ import type { Conn } from './connection.ts'
 // ctx: the connection object C, the per-process cfg, spend, readKey and sessionsDir, and the connection's hub, team,
 // activity and helpers. call, talkLine and replyWords are reached through ctx when they run (they are made after this
 // in connection()). It owns textLog and textIdle; currentTextLog() is for the typed message, which writes the words.
-export function createTextSession({ C, cfg, spend, readKey, sessionsDir, hub, team, activity, toPage, log, call, resumeFor, talkLine, replyWords }: {
+export function createTextSession({ C, cfg, spend, readKey, sessionsDir, hub, team, activity, toPage, log, call, resumeFor, conventions, talkLine, replyWords }: {
   C: Conn, cfg: LoadedConfig, spend: Spend, readKey: typeof ReadKey, sessionsDir: string, hub: Hub, team: Team, activity: Activity,
-  toPage: (m: ServerMessage) => void, log: (text: string) => void, call: (c: Call) => Promise<{ ok: boolean, summary: string }>, resumeFor: () => string,
+  toPage: (m: ServerMessage) => void, log: (text: string) => void, call: (c: Call) => Promise<{ ok: boolean, summary: string }>, resumeFor: () => string, conventions: () => string,
   talkLine: (who: string, text: string) => void, replyWords: (text: string) => void,
 }) {
   // ---------- typed words with the voice off: the text conductor (live/conductor.ts) plays the voice model's part ----------
@@ -52,7 +52,7 @@ export function createTextSession({ C, cfg, spend, readKey, sessionsDir, hub, te
   C.endText = endText
   if (cfg.conductor) C.conductor = new TextConductor({ cfg, P: cfg.conductor, spend, readKey, io: {
     // (the cast: the arguments the conductor parsed are an object, so a record of what it holds)
-    call: c => call(c as Call), resume: () => resumeFor(), activity, log: () => textLog,
+    call: c => call(c as Call), resume: () => resumeFor(), conventions, activity, log: () => textLog,
     reply: (text, { done, error, usd, budget }: any = {}) => {
       toPage({ type: 'said', text, reply: true, done: !!done, ...(error ? { error: true } : {}), ...(budget ? { budget: true } : {}) })
       if (done && text) { talkLine('Assistant:', text); if (!error) replyWords(text); textLog?.write({ kind: 'said', text, ...(usd != null ? { usd: +usd.toFixed(5) } : {}) }) }

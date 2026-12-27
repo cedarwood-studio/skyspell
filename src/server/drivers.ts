@@ -31,10 +31,10 @@ type Untold = { text: string, at: number }
 // ctx: the connection object C, the per-process cfg, spend, readKey, sessionsDir, the scenarios folder and its names,
 // and nameApps; the connection's hub, team, thinker, stubs, the landings waiting (landing) and its helpers. It owns the
 // session log of a voice or replay session (slog, in startDriver) and the io object the drivers get.
-export function createDrivers({ C, cfg, spend, readKey, sessionsDir, scenariosDir, scenarioNames, nameApps, hub, team, thinker, stubs, landing, toPage, log, call, setTarget, endText, resumeFor, lead, replyWords, talkLine, remember }: {
+export function createDrivers({ C, cfg, spend, readKey, sessionsDir, scenariosDir, scenarioNames, nameApps, hub, team, thinker, stubs, landing, toPage, log, call, setTarget, endText, resumeFor, conventions, lead, replyWords, talkLine, remember }: {
   C: Conn, cfg: LoadedConfig, spend: Spend, readKey: typeof ReadKey, sessionsDir: string, scenariosDir: string, scenarioNames: () => string[], nameApps: () => void,
   hub: Hub, team: Team, thinker: ThinkPort, stubs: Stubs, landing: Map<string, unknown>, toPage: (m: ServerMessage) => void, log: (text: string) => void,
-  call: (c: Call) => Promise<{ ok: boolean, summary: string }>, setTarget: (target: string | null, source: string | null) => void, endText: (reason: string) => void, resumeFor: () => string,
+  call: (c: Call) => Promise<{ ok: boolean, summary: string }>, setTarget: (target: string | null, source: string | null) => void, endText: (reason: string) => void, resumeFor: () => string, conventions: () => string,
   lead: (text: string, typed?: boolean) => void, replyWords: (text: string) => void, talkLine: (who: string, text: string) => void, remember: (now?: boolean) => void,
 }) {
   function startDriver(m: { driver?: string, cid?: string, name?: string, muted?: boolean, scenario?: object }) {
@@ -117,7 +117,7 @@ export function createDrivers({ C, cfg, spend, readKey, sessionsDir, scenariosDi
     const io = { toPage: heardToo, audioToPage: b => { if (C.page.readyState === WebSocket.OPEN) C.page.send(b) }, call, get log() { return slog },
       // background work this session waits for (it is not closed as idle, nor at its time limit, while it runs)
       busy: () => !!(team.current || landing.size || C.landingNow || hub.work().length),
-      resume: resumeFor,
+      resume: resumeFor, conventions,
       // a call that finished after the session that made it ended: told to the session on now, else to the next one
       // (a call dropped by Stop everything or a change of mind is not news)
       untold: (name, res) => {

@@ -24,6 +24,7 @@ import { DEMO_REQUEST } from './demo-run.ts'
 import type { Spend } from './spend.ts'
 import type { readKey as ReadKey } from './keys.ts'
 import type { Conn } from './connection.ts'
+import type { Prefs } from '../locale.ts'
 
 // the callers whose requests go through the escalation ladder: the voices and the typed box (the user), not the
 // pipeline's own calls ('auto') or a scripted replay
@@ -42,7 +43,7 @@ type Tool = (call: ExecCall) => ExecResult | Promise<ExecResult>
 // ctx: the connection object C, the per-process cfg, spend, readKey, nameApps and approveCode; the connection's hub, team,
 // teamPort, thinker, routing, activity, the landings waiting, the demonstrations' changes (demoRuns), the words asked
 // (asked) and its helpers. It owns the look tool's pictures and the ladder's held options (escalations, escalateN).
-export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow }: {
+export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub, team, teamPort, thinker, routing, activity, landing, demoRuns, asked, toPage, notify, report, log, keep, dropImage, dropFiles, voiceOn, workNow, setConventions }: {
   C: Conn, cfg: LoadedConfig, spend: Spend, readKey: typeof ReadKey, nameApps: () => void,
   approveCode: (code: TargetSession, note: unknown, savedId?: string | null) => ExecResult,
   hub: Hub, team: Team, teamPort: TeamPort, thinker: ThinkPort, routing: ReturnType<typeof createRouting>, activity: Activity,
@@ -50,6 +51,7 @@ export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub
   asked: Map<string, { words?: string }>, toPage: (m: ServerMessage) => void, notify: (text: string, long?: boolean) => void,
   report: (text: string) => void, log: (text: string) => void, keep: (note?: string) => void, dropImage: (id: string | null) => void,
   dropFiles: (id: string | null) => void, voiceOn: () => boolean, workNow: () => string,
+  setConventions: (change: { units?: unknown, clock?: unknown }) => Prefs,
 }) {
   // the look tool's pictures of the app (pipeline/picture.ts)
   const pictures = new PictureLook({ cfg, spend, readKey, activity })
@@ -201,6 +203,12 @@ export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub
   function repairTool(call: ExecCall) { return app().lateRepair(String(call.args.error || '')) }
   // real pictures for the random placeholder photos a change left (pipeline/lookup.ts), only while that change is still on screen
   function picturesTool(call: ExecCall) { return app().replacePlaceholders() }
+  // the units or clock the user asked for, kept for the install (server/conventions-store.ts); the next change to the app,
+  // the next lookup and every later session use them
+  function conventionsTool(call: ExecCall) {
+    const p = setConventions({ units: call.args.units, clock: call.args.clock })
+    return { ok: true, summary: `Kept from now on: ${p.units ? (p.units === 'us' ? 'US units (°F, miles, pounds)' : 'metric units (°C, kilometers, kilograms)') : 'units as the browser implies'}, ${p.clock ? `a ${p.clock}-hour clock` : 'the clock as the browser implies'}. The next change to the app uses them; nothing on screen changed yet.` }
+  }
   function changeOfMindTool(call: ExecCall) { return routing.changeOfMind(String(call.args.words || '')) }
   // the thinking tool (agents/think.ts): the question, the voice model's context, the recent conversation
   function thinkTool(call: ExecCall) {
@@ -238,6 +246,7 @@ export function createTools({ C, cfg, spend, readKey, nameApps, approveCode, hub
     repair: repairTool,
     pictures: picturesTool,
     change_of_mind: changeOfMindTool,
+    set_conventions: conventionsTool,
     think: thinkTool,
     land: landTool,
   }

@@ -26,7 +26,9 @@ type Timer = ReturnType<typeof setTimeout>
 // what the server gives a session (see the comment above VoiceSession)
 type VoiceIO = {
   toPage: (m: ServerMessage) => void, audioToPage: (b: Buffer) => void, call: (c: Call) => Promise<Res>, log?: Log | null,
-  busy?: () => boolean, resume?: () => string, held?: () => Notice[], untold?: (name: string, res: Res) => void, hold?: (text: string) => void
+  busy?: () => boolean, resume?: () => string, held?: () => Notice[], untold?: (name: string, res: Res) => void, hold?: (text: string) => void,
+  // the user's date, time, clock and units (src/locale.ts conventionsLine), read as each vendor connection opens
+  conventions?: () => string
 }
 // A vendor connection, with what the vendor last said about why it ends
 type VendorSocket = WebSocket & { lastError?: string, vendorReason?: string }
@@ -47,6 +49,9 @@ const log = (m: string) => console.log(`${stamp()} ${m}`)
 
 // What every voice model is told about the tools, whoever chooses them (Gemini Live itself; for GPT Live, the
 // Responses model it delegates to). Shared, so both choose alike.
+// a model's standing instructions with the user's conventions after them, when the server gives them
+export const withConventions = (text: string, conv?: () => string) => { const c = conv?.() || ''; return c ? `${text}\n\n${c}` : text }
+
 export const TOOL_POLICY = `You work a live app editor by calling tools. The user looks at an app being built, points at parts of it, and says what to build or change. You never edit anything yourself, and you never describe the screen from imagination: what is on screen comes only from tool results.
 
 When to call a tool:
@@ -67,6 +72,7 @@ When to call a tool:
 - Before a wait. When what you are about to start will take more than about two seconds before you can answer (a think lookup, a first version of an app, a closer look), first say a few words ("Let me check on that.", "Let me think about that.", "Building that now."), then make the call, then say nothing until its result arrives. The few words are the whole of what you say: an acknowledgment, never the start of an answer. While a think lookup is running give no fact at all, not from memory and not as a guess, and do not describe the page or promise an update to it; if the user speaks meanwhile, say "Still checking." and nothing more. None before a quick edit, an undo or an answer build: they take a second or two.
 - A lookup's result and the page. When think returns something that differs from a fact you already said, or already asked the builder to put on the page in the last few minutes, correct the page as well as saying it: one build with the corrected fact, described as a correction ("Corrected: ..."), and say aloud that you corrected it.
 - A question about the page's own subject. When the app on screen is the user's own and is a page about a subject (a game, a trip, a product, a person, a place: informational content they are assembling), and they ask about that subject ("who are the main players?", "what is the weather at the game?", "what does it cost?"), the answer is spoken AND added to the page as a new section in the same turn, with no offer: one build (not present) that says which section to add and with which facts, and you say aloud that you added it. If the facts need a lookup, the build waits for its result (never build a fact from memory), or has the page read a public service without a key itself. A question that has nothing to do with the page's subject ("what is the capital of France?" over a page about a game), and any question asked over an app that is a tool and not a page (a to-do list, a calculator, a timer, a game being played), keeps the other rule: answer aloud, make one short offer to show it, and build it in only if they say yes. These are examples, not a list: ask whether the answer belongs on that page as part of what the user is assembling, or would be clutter in it.
+- Units and the clock. The user's conventions (date, time, units, clock) come from their browser and are in your context: use them in what you say, and the editor uses them in what it builds. When the user asks for other units or another clock from now on ("use Celsius", "24-hour time"), call set_conventions once and say it is done in a few words.
 - Pointing back: when the user describes or asks about a part in words ("the second step", "that tag up top") and you are not certain which one, call point at your best candidate while you ask ("This one?"). When you work out from words alone which part they mean, call point at it as you act on it (before or with the change). Use its id from the latest outline (call look first if you have none). After a change the parts that changed pulse on their own: you need not point at them.
 
 What comes back:
@@ -90,7 +96,7 @@ export const GEMINI_INSTRUCTIONS = TOOL_POLICY + '\n\n' + SPEAK_POLICY
 // which calls the tools. The voice keeps the turn-taking it is good at; the backend chooses and writes the call.
 export const OPENAI_LIVE_INSTRUCTIONS = `You are the ears and voice of a live app editor. The user looks at an app being built, points at parts of it, and says what to build or change.
 
-Delegation policy: hand off every request addressed to you to build or change the app, undo, clear it, approve and save it, or to say what is on screen, how something looks or why something fails, once the user has finished saying it. Hand off too a question that needs deeper thought or research on the web (the editor can think it over and look things up), and a question whose answer is public data worth looking at (the editor puts it on screen at once, without asking first, and you describe it from the result), and a question about the subject of the user's own page (the editor adds the answer to the page). Hand off at once, even while something is being done, when the user says stop, cancel, never mind, forget that, or corrects what is being done. Hand off once per request, never twice for the same request. Other people in the room talking to each other are not requests. While it is being done, say nothing, apart from one short acknowledgment before a wait of more than a couple of seconds ("On it.", "Let me check on that."). When the result comes back, say it in a few words (the answer to a question in two or three short sentences); if nothing changed, say so in one sentence.
+Delegation policy: hand off every request addressed to you to build or change the app, undo, clear it, approve and save it, to use other units or another clock from now on, or to say what is on screen, how something looks or why something fails, once the user has finished saying it. Hand off too a question that needs deeper thought or research on the web (the editor can think it over and look things up), and a question whose answer is public data worth looking at (the editor puts it on screen at once, without asking first, and you describe it from the result), and a question about the subject of the user's own page (the editor adds the answer to the page). Hand off at once, even while something is being done, when the user says stop, cancel, never mind, forget that, or corrects what is being done. Hand off once per request, never twice for the same request. Other people in the room talking to each other are not requests. While it is being done, say nothing, apart from one short acknowledgment before a wait of more than a couple of seconds ("On it.", "Let me check on that."). When the result comes back, say it in a few words (the answer to a question in two or three short sentences); if nothing changed, say so in one sentence.
 
 Interruption policy: a pause is not always the end of a request. When a sentence is plainly unfinished, wait. When the user talks while you speak, stop and listen.
 
@@ -678,7 +684,7 @@ export class GeminiVoice extends VoiceSession {
     this.send({ setup: {
       model: `models/${this.V.model}`,
       generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: this.V.voice } } }, ...(this.V.thinking_level ? { thinkingConfig: { thinkingLevel: this.V.thinking_level } } : {}) },
-      systemInstruction: { parts: [{ text: this.V.search ? `${GEMINI_INSTRUCTIONS}\n\n${SEARCH_POLICY}` : GEMINI_INSTRUCTIONS }] },
+      systemInstruction: { parts: [{ text: withConventions(this.V.search ? `${GEMINI_INSTRUCTIONS}\n\n${SEARCH_POLICY}` : GEMINI_INSTRUCTIONS, this.io.conventions) }] },
       tools: geminiTools(this.tools(), !!this.V.search), inputAudioTranscription: {}, outputAudioTranscription: {},
       ...(this.V.realtime_input_config ? { realtimeInputConfig: this.V.realtime_input_config } : {}),
     } }, ws)
@@ -794,10 +800,10 @@ export class OpenAIVoice extends VoiceSession {
   sessionConfig() {
     const R = this.V.responses || {}
     const delegation = this.responsesMode
-      ? { type: 'responses', responses: { model: R.model || 'gpt-6-luna', instructions: R.web_search ? `${OPENAI_BACKEND_INSTRUCTIONS}\n\n${SEARCH_POLICY}` : OPENAI_BACKEND_INSTRUCTIONS, tools: [...responsesTools(this.tools()), ...(R.web_search ? [{ type: 'web_search' }] : [])], tool_choice: 'auto', parallel_tool_calls: false,
+      ? { type: 'responses', responses: { model: R.model || 'gpt-6-luna', instructions: withConventions(R.web_search ? `${OPENAI_BACKEND_INSTRUCTIONS}\n\n${SEARCH_POLICY}` : OPENAI_BACKEND_INSTRUCTIONS, this.io.conventions), tools: [...responsesTools(this.tools()), ...(R.web_search ? [{ type: 'web_search' }] : [])], tool_choice: 'auto', parallel_tool_calls: false,
           ...(R.service_tier ? { service_tier: R.service_tier } : {}), ...(R.reasoning ? { reasoning: R.reasoning } : {}), ...(R.max_output_tokens ? { max_output_tokens: R.max_output_tokens } : {}) } }
       : { type: 'client', ...(this.V.acknowledgement_delay_ms != null ? { acknowledgement_delay_ms: this.V.acknowledgement_delay_ms } : {}) }
-    return { model: this.V.model, instructions: OPENAI_LIVE_INSTRUCTIONS, audio: { format: { type: 'audio/pcm', rate: 24000 }, output: { voice: this.V.voice } }, delegation, store: false }
+    return { model: this.V.model, instructions: withConventions(OPENAI_LIVE_INSTRUCTIONS, this.io.conventions), audio: { format: { type: 'audio/pcm', rate: 24000 }, output: { voice: this.V.voice } }, delegation, store: false }
   }
   onOpen(ws: VendorSocket) { this.send({ type: 'session.start', event_id: 'start', session: this.sessionConfig() }, ws) }
   isReady(ev: OpenAIEvent) { return ev.type === 'session.started' }

@@ -66,6 +66,10 @@ export const TOOLS = [
     parameters: { type: 'object', properties: {
       picture: { type: 'boolean', description: 'true to see a picture of the app as well; slower, and limited per session' },
       question: { type: 'string', description: 'with picture: what you want to know from it, such as "what colour is the star now?"' } } } },
+  { name: 'set_conventions', description: 'The user asked for other units or another clock from now on ("use Celsius", "metric please", "give me 24-hour time", or back to the default). It is kept for every later session and the next change to the app. Only units and the clock.',
+    parameters: { type: 'object', properties: {
+      units: { type: 'string', enum: ['us', 'metric', 'default'], description: 'us: Fahrenheit, miles, pounds; metric: Celsius, kilometers, kilograms; default: what their browser\'s settings imply' },
+      clock: { type: 'string', enum: ['12', '24', 'default'], description: 'a 12- or 24-hour clock, or default' } } } },
   { name: 'change_of_mind', description: 'The user said stop, cancel, never mind, forget that, or corrected something still being worked on ("no, make it blue instead"). Pass their words exactly as said; the editor works out what to stop, take back or redo. Use it for those words instead of undo or a new request.',
     parameters: { type: 'object', properties: { words: { type: 'string', description: "the user's words, verbatim" } }, required: ['words'] } },
   { name: 'point', description: 'Make one part of the app pulse for two seconds so the user sees which part you mean.',
@@ -92,7 +96,7 @@ export const EDIT_NAMES = new Set(['quick_edit', 'build', 'edit'])
 export const BURST_NAMES = new Set(['undo', 'redo', 'approve', 'new'])
 export const BURST_MS = 1500
 // calls that change nothing, so they need not wait their turn behind a change in progress
-export const READ_NAMES = new Set(['look', 'point', 'think'])
+export const READ_NAMES = new Set(['look', 'point', 'think', 'set_conventions'])
 // calls that act on the work itself: they run at once, never behind the work they may stop
 export const NOW_NAMES = new Set(['change_of_mind'])
 // the changes that collect into rounds while one runs (live/waiting.ts): what the user asks for, and the ladder's own change
@@ -142,6 +146,7 @@ export function checkCall(c: { name: string, args?: CallArgs, via?: string } | n
   if (c.name === 'think' && (typeof a.question !== 'string' || !a.question.trim() || a.question.length > 1000)) return 'think needs a question (at most 1,000 characters)'
   if (c.name === 'think' && a.context != null && (typeof a.context !== 'string' || a.context.length > 3000)) return 'think context too long'
   if (c.name === 'look' && a.question != null && (typeof a.question !== 'string' || a.question.length > 500)) return 'look question too long (at most 500 characters)'
+  if (c.name === 'set_conventions' && ((a.units != null && !['us', 'metric', 'default'].includes(a.units as string)) || (a.clock != null && !['12', '24', 'default'].includes(a.clock as string)) || (a.units == null && a.clock == null))) return 'set_conventions needs units (us, metric or default) or clock (12, 24 or default)'
   if (c.name === 'change_of_mind' && (typeof a.words !== 'string' || !a.words.trim() || a.words.length > 1000)) return 'change_of_mind needs the words'
   return null
 }

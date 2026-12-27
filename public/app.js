@@ -216,7 +216,7 @@ function connect() {
   try { token = sessionStorage.getItem('skyspell-resume') || '' } catch {}
   const sock = ws = new WebSocket(Object.assign(new URL('api/live', location.href), { protocol: location.protocol === 'https:' ? 'wss:' : 'ws:', search: token ? `?r=${encodeURIComponent(token)}` : '', hash: '' }))
   sock.binaryType = 'arraybuffer'
-  sock.onopen = () => { if (ws !== sock) return; wsOpen = true; retry = 500; send({ type: 'hello', target: code.target(), source: code.draft(), voice: voiceWanted() }); tellViewport() }
+  sock.onopen = () => { if (ws !== sock) return; wsOpen = true; retry = 500; send({ type: 'hello', target: code.target(), source: code.draft(), voice: voiceWanted(), ...browserLocale() }); tellViewport() }
   sock.onclose = () => { if (ws === sock) lost() }
   sock.onmessage = e => { if (ws !== sock) return; if (typeof e.data !== 'string') return play(e.data); onMessage(JSON.parse(e.data)) }
 }
@@ -307,6 +307,14 @@ let liveKind = '', cid = '', voiceDriver = '', voiceAsked = false, holdMs = 1200
 const driver = () => $('driverSel').value
 const newCid = () => Math.random().toString(36).slice(2, 10)
 // what the hello tells the server: Talk is on here (its microphone kept through a drop), muted or not
+// the browser's own time zone and languages, sent with hello so dates, times and units are the user's (never a lookup of
+// where they are; the server checks both)
+const browserLocale = () => {
+  let zone = ''
+  try { zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '' } catch {}
+  const locales = (navigator.languages?.length ? [...navigator.languages] : [navigator.language]).filter(l => typeof l === 'string' && l).slice(0, 8)
+  return { ...(zone ? { zone: zone.slice(0, 64) } : {}), ...(locales.length ? { locales: locales.map(l => l.slice(0, 35)) } : {}) }
+}
 const voiceWanted = () => (live && liveKind === 'voice' && voiceAsked ? { driver: voiceDriver, muted, cid } : null)
 // Talk: the chosen voice model. A scripted replay (a scenario or a saved session played as if a voice model had made
 // its calls) has no control on the page any more; tests and tools start one by name (window.skyspell.replay).
