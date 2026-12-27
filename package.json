@@ -81,6 +81,7 @@
     "docs/provider-presets.md",
     "docs/shared-page-rules.md",
     "docs/vendor-search.md",
+    "docs/agents-builtin.md",
     "config.example.json",
     "config.multi-vendor.example.json",
     "README.md",
