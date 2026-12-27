@@ -435,7 +435,7 @@ async function lookOn(V, id, finish = true) {
   return c
 }
 
-test('pictures are never refused for count; in direct mode the voice moves to a fresh connection after the 5th, at a quiet moment, and again after the next 5', { concurrency: true }, async t => {
+test('pictures are not refused for count (below the per-minute bound, picture.ts PICTURES_PER_MIN); in direct mode the voice moves to a fresh connection after the 5th, at a quiet moment, and again after the next 5', { concurrency: true }, async t => {
   const host = await fakeHost(builder)
   try {
     await t.test('12 in a row, two renewals', async () => {

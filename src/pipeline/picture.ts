@@ -44,7 +44,7 @@ type Described = { ok: true, text: string, usd: number, ms: number } | { ok: fal
 export const PICTURE_DEFAULTS: Record<string, string> = { openai: 'direct', google: 'direct' }
 export const PICTURE_MODES = ['direct', 'vision', 'off']
 // at most this many screenshots a minute per connection: a model that calls look again and again gets the outline
-export const PICTURES_PER_MIN = 8
+export const PICTURES_PER_MIN = 20
 export const PICTURE_MAX_BYTES = 300000      // what the frame sends is at most about 200 kB
 export const DESCRIBE_MAX = 1200             // characters of description the voice model gets
 const DESCRIBE_MS = 25000
